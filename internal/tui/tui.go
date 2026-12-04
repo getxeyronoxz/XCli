@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
@@ -38,6 +39,8 @@ type keyMap struct {
 }
 
 type startCompactSessionMsg struct{}
+
+type loopTickMsg struct{}
 
 const (
 	quitKey = "q"
@@ -148,6 +151,13 @@ type appModel struct {
 	showMultiArgumentsDialog bool
 	multiArgumentsDialog     dialog.MultiArgumentsDialogCmp
 
+	loopInterval time.Duration
+	loopPrompt   string
+	loopCancel   context.CancelFunc
+
+	goal             string
+	goalCheckPending bool
+
 	isCompacting      bool
 	compactingMessage string
 }
@@ -195,6 +205,18 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
+	case loopTickMsg:
+		if a.loopPrompt != "" && !a.app.CoderAgent.IsBusy() {
+			return a, tea.Batch(
+				util.CmdHandler(chat.SendMsg{Text: a.loopPrompt}),
+				tea.Tick(a.loopInterval, func(time.Time) tea.Msg { return loopTickMsg{} }),
+			)
+		}
+		return a, nil
+	case chat.SendMsg:
+		if strings.HasPrefix(strings.TrimSpace(msg.Text), "/") {
+			return a.handleSlash(strings.TrimSpace(msg.Text))
+		}
 	case tea.WindowSizeMsg:
 		msg.Height -= 1 // Make space for the status bar
 		a.width, a.height = msg.Width, msg.Height
@@ -345,6 +367,19 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.isCompacting = false
 			return a, util.ReportInfo("Session summarization complete")
 		} else if payload.Done && payload.Type == agent.AgentEventTypeResponse && a.selectedSession.ID != "" {
+			if a.goal != "" {
+				content := strings.ToUpper(payload.Message.Content().String())
+				if strings.Contains(content, "GOAL_MET") {
+					a.goal = ""
+					a.goalCheckPending = false
+					return a, util.ReportInfo("Goal met")
+				}
+				if !a.goalCheckPending {
+					a.goalCheckPending = true
+					return a, util.CmdHandler(chat.SendMsg{Text: "Goal check: " + a.goal + "\nIf the goal is met, reply exactly GOAL_MET. Otherwise keep working."})
+				}
+				a.goalCheckPending = false
+			}
 			model := a.app.CoderAgent.Model()
 			contextWindow := model.ContextWindow
 			tokens := a.selectedSession.CompletionTokens + a.selectedSession.PromptTokens

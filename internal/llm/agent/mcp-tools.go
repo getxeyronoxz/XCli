@@ -187,7 +187,7 @@ func GetMcpTools(ctx context.Context, permissions permission.Service) []tools.Ba
 		case config.MCPSse:
 			c, err := client.NewSSEMCPClient(
 				m.URL,
-				client.WithHeaders(m.Headers),
+				client.WithHeaders(config.MCPHeaders(name, m)),
 			)
 			if err != nil {
 				logging.Error("error creating mcp client", "error", err)

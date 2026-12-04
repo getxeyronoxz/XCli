@@ -31,6 +31,8 @@ type MCPServer struct {
 	Type    MCPType           `json:"type"`
 	URL     string            `json:"url"`
 	Headers map[string]string `json:"headers"`
+	APIKey  string            `json:"apiKey,omitempty"`
+	OAuth   *MCPOAuth         `json:"oauth,omitempty"`
 }
 
 type AgentName string

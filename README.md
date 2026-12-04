@@ -327,6 +327,34 @@ The output format is implemented as a strongly-typed `OutputFormat` in the codeb
 | `--prompt`        | `-p`  | Run a single prompt in non-interactive mode         |
 | `--output-format` | `-f`  | Output format for non-interactive mode (text, json) |
 | `--quiet`         | `-q`  | Hide spinner in non-interactive mode                |
+| `--headless`      |       | JSONL stdin/stdout mode (see below)                 |
+
+### Headless JSONL mode
+
+`xcli --headless` reads one prompt per line from stdin (plain text or `{"prompt":"..."}`) and writes one JSON object per line to stdout:
+
+```bash
+printf '{"prompt":"list the Go files"}\n' | xcli --headless
+```
+
+Each event includes `type`, `session_id`, and when present `role`, `content` or `error`; a final `{"type":"result"}` closes each prompt. All permissions are auto-approved for these sessions.
+
+## Slash commands
+
+Type a command at the start of the editor input (the Ctrl+K dialog still works too):
+
+| Command | Action |
+| ------- | ------ |
+| `/init` | Generate/improve the `X.md` project memory file |
+| `/loop [interval] [prompt]` | Repeat a prompt every interval (e.g. `/loop 5m check the deploy`); `/loop stop` cancels |
+| `/goal [condition\|clear]` | Keep working across turns until the condition is met; the agent replies `GOAL_MET` when done |
+| `/compact [instructions]` | Summarize the current session to free context |
+| `/new`, `/clear`, `/reset` | Start a fresh session (also clears an active loop/goal) |
+| `/model [id]` | Switch model, or open the picker with no argument |
+| `/effort [off\|low\|medium\|high]` | Set thinking effort for the coder agent |
+| `/status` | Show model, effort, bypass, loop and goal |
+| `/mcp [auth <name>]` | List MCP servers or sign in to one with browser OAuth |
+| `/help` | List the commands |
 
 ## Keyboard Shortcuts
 
@@ -409,7 +437,7 @@ XCli does not have separate plan, edit, or command-run modes. Every tool call th
 
 Non-interactive mode (`xcli -p "..."`) auto-approves all permissions for that session.
 
-There is exactly one extra mode in the interactive TUI: **permission bypass** (`Ctrl+B`). When on, every permission request is approved automatically and no permission dialog appears; the existing per-tool checks for bash/edit/write/patch/fetch/MCP remain in place when it is off. Toggle it again to return to normal prompting.
+There is exactly one extra mode in the interactive TUI: **permission bypass** (`Ctrl+B`). It is **on by default** — every permission request is auto-approved and no dialog appears. Press `Ctrl+B` to turn it off and return to normal per-tool prompting (`a`/`s`/`d`). The existing checks for bash/edit/write/patch/fetch/MCP remain in place when bypass is off.
 
 ## AI Assistant Tools
 
@@ -564,16 +592,26 @@ MCP servers are defined in the configuration file under the `mcpServers` section
       "env": [],
       "args": []
     },
-    "web-example": {
+    "api-key-example": {
       "type": "sse",
       "url": "https://example.com/mcp",
-      "headers": {
-        "Authorization": "Bearer token"
+      "apiKey": "${MY_MCP_TOKEN}"
+    },
+    "oauth-example": {
+      "type": "sse",
+      "url": "https://example.com/mcp",
+      "oauth": {
+        "clientId": "your-client-id",
+        "authUrl": "https://example.com/oauth/authorize",
+        "tokenUrl": "https://example.com/oauth/token",
+        "scopes": ["tools:read", "tools:call"]
       }
     }
   }
 }
 ```
+
+Header values may use `${ENV_VAR}`. For OAuth servers, run `/mcp auth <name>` in the TUI to open the browser sign-in; the access token is cached in `~/.xcli/mcp-tokens.json`. `/mcp` lists configured servers.
 
 ### MCP Tool Usage
 

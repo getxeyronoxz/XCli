@@ -1,11 +1,15 @@
 package app
 
 import (
+	"bufio"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
+	"strings"
 	"sync"
 	"time"
 
@@ -158,6 +162,60 @@ func (a *App) RunNonInteractive(ctx context.Context, prompt string, outputFormat
 	logging.Info("Non-interactive run completed", "session_id", sess.ID)
 
 	return nil
+}
+
+// RunHeadless reads newline-delimited JSON prompts from in and writes JSON line
+// events to out. A line may be {"prompt":"..."} or plain text.
+func (a *App) RunHeadless(ctx context.Context, in io.Reader, out io.Writer) error {
+	logging.Info("Running in headless mode")
+	encoder := json.NewEncoder(out)
+	scanner := bufio.NewScanner(in)
+	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
+			continue
+		}
+		var request struct {
+			Prompt string `json:"prompt"`
+		}
+		prompt := line
+		if json.Unmarshal([]byte(line), &request) == nil && request.Prompt != "" {
+			prompt = request.Prompt
+		}
+
+		sess, err := a.Sessions.Create(ctx, "Headless: "+prompt[:min(len(prompt), 80)])
+		if err != nil {
+			return fmt.Errorf("failed to create session: %w", err)
+		}
+		a.Permissions.AutoApproveSession(sess.ID)
+
+		events, err := a.CoderAgent.Run(ctx, sess.ID, prompt)
+		if err != nil {
+			return fmt.Errorf("failed to start agent: %w", err)
+		}
+		for event := range events {
+			payload := map[string]any{
+				"type":       string(event.Type),
+				"session_id": sess.ID,
+			}
+			if event.Error != nil {
+				payload["error"] = event.Error.Error()
+			}
+			if event.Message.Content().String() != "" {
+				payload["role"] = event.Message.Role
+				payload["content"] = event.Message.Content().String()
+			}
+			if err := encoder.Encode(payload); err != nil {
+				return err
+			}
+		}
+		if err := encoder.Encode(map[string]any{"type": "result", "session_id": sess.ID}); err != nil {
+			return err
+		}
+	}
+	return scanner.Err()
 }
 
 // Shutdown performs a clean shutdown of the application

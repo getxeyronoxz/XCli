@@ -8,7 +8,6 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	zone "github.com/lrstanley/bubblezone"
 	"github.com/getxeyronoxz/xcli/internal/app"
 	"github.com/getxeyronoxz/xcli/internal/config"
 	"github.com/getxeyronoxz/xcli/internal/db"
@@ -18,6 +17,7 @@ import (
 	"github.com/getxeyronoxz/xcli/internal/pubsub"
 	"github.com/getxeyronoxz/xcli/internal/tui"
 	"github.com/getxeyronoxz/xcli/internal/version"
+	zone "github.com/lrstanley/bubblezone"
 	"github.com/spf13/cobra"
 )
 
@@ -63,6 +63,7 @@ to assist developers in writing, debugging, and understanding code directly from
 		prompt, _ := cmd.Flags().GetString("prompt")
 		outputFormat, _ := cmd.Flags().GetString("output-format")
 		quiet, _ := cmd.Flags().GetBool("quiet")
+		headless, _ := cmd.Flags().GetBool("headless")
 
 		// Validate format option
 		if !format.IsValid(outputFormat) {
@@ -107,6 +108,11 @@ to assist developers in writing, debugging, and understanding code directly from
 
 		// Initialize MCP tools early for both modes
 		initMCPTools(ctx, app)
+
+		// Headless JSONL mode
+		if headless {
+			return app.RunHeadless(ctx, os.Stdin, os.Stdout)
+		}
 
 		// Non-interactive mode
 		if prompt != "" {
@@ -301,6 +307,9 @@ func init() {
 
 	// Add quiet flag to hide spinner in non-interactive mode
 	rootCmd.Flags().BoolP("quiet", "q", false, "Hide spinner in non-interactive mode")
+
+	// Headless JSONL mode
+	rootCmd.Flags().Bool("headless", false, "Run in headless JSONL stdin/stdout mode")
 
 	// Register custom validation for the format flag
 	rootCmd.RegisterFlagCompletionFunc("output-format", func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {

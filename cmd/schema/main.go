@@ -157,9 +157,25 @@ func generateSchema() map[string]any {
 				},
 				"headers": map[string]any{
 					"type":        "object",
-					"description": "HTTP headers for SSE type MCP servers",
+					"description": "HTTP headers for SSE type MCP servers (values may use ${ENV_VAR})",
 					"additionalProperties": map[string]any{
 						"type": "string",
+					},
+				},
+				"apiKey": map[string]any{
+					"type":        "string",
+					"description": "Bearer token sent as Authorization header (may use ${ENV_VAR})",
+				},
+				"oauth": map[string]any{
+					"type":        "object",
+					"description": "Browser sign-in (OAuth Authorization Code flow)",
+					"properties": map[string]any{
+						"clientId":     map[string]any{"type": "string"},
+						"clientSecret": map[string]any{"type": "string"},
+						"authUrl":      map[string]any{"type": "string"},
+						"tokenUrl":     map[string]any{"type": "string"},
+						"scopes":       map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+						"redirectUri":  map[string]any{"type": "string"},
 					},
 				},
 			},
