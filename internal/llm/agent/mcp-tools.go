@@ -52,7 +52,7 @@ func runTool(ctx context.Context, c MCPClient, toolName string, input string) (t
 	initRequest.Params.ProtocolVersion = mcp.LATEST_PROTOCOL_VERSION
 	initRequest.Params.ClientInfo = mcp.Implementation{
 		Name:    "XCli",
-		Version: version.Version,
+		Version: version.String(),
 	}
 
 	_, err := c.Initialize(ctx, initRequest)
@@ -147,7 +147,7 @@ func getTools(ctx context.Context, name string, m config.MCPServer, permissions 
 	initRequest.Params.ProtocolVersion = mcp.LATEST_PROTOCOL_VERSION
 	initRequest.Params.ClientInfo = mcp.Implementation{
 		Name:    "XCli",
-		Version: version.Version,
+		Version: version.String(),
 	}
 
 	_, err := c.Initialize(ctx, initRequest)

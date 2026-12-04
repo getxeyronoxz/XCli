@@ -37,7 +37,7 @@ go install github.com/getxeyronoxz/xcli@latest
 Check the installed version:
 
 ```bash
-xcli -v   # v0.0.1 XX1
+xcli -v   # v0.0.2 XX1
 ```
 
 ## Run
@@ -58,7 +58,7 @@ xcli -c /path/to/project          # run in another directory
 | `-c, --cwd` | Working directory |
 | `--headless` | JSONL mode: one JSON request per stdin line, one JSON event per stdout line |
 | `-d, --debug` | Debug logging |
-| `-v, --version` | Version (`v0.0.1 XX1`) |
+| `-v, --version` | Version (`v0.0.2 XX1`) |
 
 Headless mode reads JSONL from stdin and emits JSON objects (`type`, `session_id`, optional `role`/`content`/`error`), ending with `{"type":"result"}`.
 

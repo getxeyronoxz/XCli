@@ -53,7 +53,7 @@ to assist developers in writing, debugging, and understanding code directly from
 			return nil
 		}
 		if cmd.Flag("version").Changed {
-			fmt.Println(version.Version + " " + version.Codename)
+			fmt.Println(version.String() + " " + version.Codename)
 			return nil
 		}
 

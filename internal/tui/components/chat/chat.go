@@ -104,7 +104,7 @@ func logo(width int) string {
 
 	versionText := baseStyle.
 		Foreground(t.TextMuted()).
-		Render(version.Version)
+		Render(version.String())
 
 	return baseStyle.
 		Bold(true).
