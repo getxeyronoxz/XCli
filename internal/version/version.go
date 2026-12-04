@@ -18,6 +18,10 @@ func init() {
 		// < go v1.18
 		return
 	}
+	if Version != "unknown" {
+		// An explicit version (default or -ldflags) always wins.
+		return
+	}
 	mainVersion := info.Main.Version
 	if mainVersion == "" || mainVersion == "(devel)" {
 		// bin not built using `go install`
