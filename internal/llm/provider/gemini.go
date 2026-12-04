@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/getxeyronoxz/xcli/internal/config"
 	"github.com/getxeyronoxz/xcli/internal/llm/tools"
 	"github.com/getxeyronoxz/xcli/internal/logging"
 	"github.com/getxeyronoxz/xcli/internal/message"
+	"github.com/google/uuid"
 	"google.golang.org/genai"
 )
 

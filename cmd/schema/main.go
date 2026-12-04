@@ -195,18 +195,42 @@ func generateSchema() map[string]any {
 		string(models.ProviderGemini),
 		string(models.ProviderGROQ),
 		string(models.ProviderOpenRouter),
-		string(models.ProviderBedrock),
-		string(models.ProviderAzure),
-		string(models.ProviderVertexAI),
+		string(models.ProviderNVIDIA),
+		string(models.ProviderKilo),
+		string(models.ProviderCline),
 	}
 
 	providerSchema["additionalProperties"].(map[string]any)["properties"].(map[string]any)["provider"] = map[string]any{
 		"type":        "string",
-		"description": "Provider type",
-		"enum":        knownProviders,
+		"description": fmt.Sprintf("Provider type: %v. Custom providers use custom.<name>.", knownProviders),
 	}
 
 	schema["properties"].(map[string]any)["providers"] = providerSchema
+
+	schema["properties"].(map[string]any)["customProviders"] = map[string]any{
+		"type":        "object",
+		"description": "User-defined OpenAI-compatible providers (multiple allowed)",
+		"additionalProperties": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"name":    map[string]any{"type": "string", "description": "Display name"},
+				"baseURL": map[string]any{"type": "string", "description": "Base URL of the OpenAI-compatible API"},
+				"apiKey":  map[string]any{"type": "string", "description": "API key (bearer token)"},
+				"models": map[string]any{
+					"type":        "array",
+					"description": "Model IDs; leave empty to auto-fetch from /models",
+					"items":       map[string]any{"type": "string"},
+				},
+				"headers": map[string]any{
+					"type":                 "object",
+					"description":          "Extra HTTP headers",
+					"additionalProperties": map[string]any{"type": "string"},
+				},
+				"disabled": map[string]any{"type": "boolean", "default": false},
+			},
+			"required": []string{"baseURL"},
+		},
+	}
 
 	// Add agents
 	agentSchema := map[string]any{

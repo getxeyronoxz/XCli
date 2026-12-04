@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/getxeyronoxz/xcli/internal/llm/models"
@@ -56,6 +55,16 @@ type Provider struct {
 	Disabled bool   `json:"disabled"`
 }
 
+// CustomProvider describes a user-defined OpenAI-compatible provider.
+type CustomProvider struct {
+	Name     string            `json:"name,omitempty"`
+	BaseURL  string            `json:"baseURL"`
+	APIKey   string            `json:"apiKey,omitempty"`
+	Models   []string          `json:"models,omitempty"`
+	Headers  map[string]string `json:"headers,omitempty"`
+	Disabled bool              `json:"disabled,omitempty"`
+}
+
 // Data defines storage configuration.
 type Data struct {
 	Directory string `json:"directory,omitempty"`
@@ -82,18 +91,19 @@ type ShellConfig struct {
 
 // Config is the main configuration structure for the application.
 type Config struct {
-	Data         Data                              `json:"data"`
-	WorkingDir   string                            `json:"wd,omitempty"`
-	MCPServers   map[string]MCPServer              `json:"mcpServers,omitempty"`
-	Providers    map[models.ModelProvider]Provider `json:"providers,omitempty"`
-	LSP          map[string]LSPConfig              `json:"lsp,omitempty"`
-	Agents       map[AgentName]Agent               `json:"agents,omitempty"`
-	Debug        bool                              `json:"debug,omitempty"`
-	DebugLSP     bool                              `json:"debugLSP,omitempty"`
-	ContextPaths []string                          `json:"contextPaths,omitempty"`
-	TUI          TUIConfig                         `json:"tui"`
-	Shell        ShellConfig                       `json:"shell,omitempty"`
-	AutoCompact  bool                              `json:"autoCompact,omitempty"`
+	Data            Data                              `json:"data"`
+	WorkingDir      string                            `json:"wd,omitempty"`
+	MCPServers      map[string]MCPServer              `json:"mcpServers,omitempty"`
+	Providers       map[models.ModelProvider]Provider `json:"providers,omitempty"`
+	CustomProviders map[string]CustomProvider         `json:"customProviders,omitempty"`
+	LSP             map[string]LSPConfig              `json:"lsp,omitempty"`
+	Agents          map[AgentName]Agent               `json:"agents,omitempty"`
+	Debug           bool                              `json:"debug,omitempty"`
+	DebugLSP        bool                              `json:"debugLSP,omitempty"`
+	ContextPaths    []string                          `json:"contextPaths,omitempty"`
+	TUI             TUIConfig                         `json:"tui"`
+	Shell           ShellConfig                       `json:"shell,omitempty"`
+	AutoCompact     bool                              `json:"autoCompact,omitempty"`
 }
 
 // Application constants
@@ -154,6 +164,7 @@ func Load(workingDir string, debug bool) (*Config, error) {
 	}
 
 	applyDefaultValues()
+	registerCustomProviders()
 	defaultLevel := slog.LevelInfo
 	if cfg.Debug {
 		defaultLevel = slog.LevelDebug
@@ -213,6 +224,25 @@ func Load(workingDir string, debug bool) (*Config, error) {
 	return cfg, nil
 }
 
+// registerCustomProviders makes user-defined OpenAI-compatible providers available
+// to the model picker and the provider factory.
+func registerCustomProviders() {
+	for name, custom := range cfg.CustomProviders {
+		if custom.BaseURL == "" {
+			continue
+		}
+		id := models.ModelProvider("custom." + name)
+		modelIDs := custom.Models
+		if len(modelIDs) == 0 {
+			modelIDs = models.FetchOpenAIModels(custom.BaseURL, custom.APIKey)
+		}
+		models.RegisterCustomProvider(id, custom.Name, custom.BaseURL, custom.Headers, modelIDs)
+		if _, ok := cfg.Providers[id]; !ok {
+			cfg.Providers[id] = Provider{APIKey: custom.APIKey, Disabled: custom.Disabled}
+		}
+	}
+}
+
 // configureViper sets up viper's configuration paths and environment variables.
 func configureViper() {
 	viper.SetConfigName(fmt.Sprintf(".%s", appName))
@@ -268,39 +298,24 @@ func setProviderDefaults() {
 	if apiKey := os.Getenv("OPENROUTER_API_KEY"); apiKey != "" {
 		viper.SetDefault("providers.openrouter.apiKey", apiKey)
 	}
-	if apiKey := os.Getenv("XAI_API_KEY"); apiKey != "" {
-		viper.SetDefault("providers.xai.apiKey", apiKey)
+	if apiKey := os.Getenv("NVIDIA_API_KEY"); apiKey != "" {
+		viper.SetDefault("providers.nvidia.apiKey", apiKey)
 	}
-	if apiKey := os.Getenv("AZURE_OPENAI_ENDPOINT"); apiKey != "" {
-		// api-key may be empty when using Entra ID credentials – that's okay
-		viper.SetDefault("providers.azure.apiKey", os.Getenv("AZURE_OPENAI_API_KEY"))
+	if apiKey := os.Getenv("KILO_API_KEY"); apiKey != "" {
+		viper.SetDefault("providers.kilo.apiKey", apiKey)
 	}
-	if apiKey, err := LoadGitHubToken(); err == nil && apiKey != "" {
-		viper.SetDefault("providers.copilot.apiKey", apiKey)
-		if viper.GetString("providers.copilot.apiKey") == "" {
-			viper.Set("providers.copilot.apiKey", apiKey)
-		}
+	if apiKey := os.Getenv("CLINE_API_KEY"); apiKey != "" {
+		viper.SetDefault("providers.cline.apiKey", apiKey)
 	}
-
 	// Use this order to set the default models
-	// 1. Copilot
-	// 2. Anthropic
-	// 3. OpenAI
-	// 4. Google Gemini
-	// 5. Groq
-	// 6. OpenRouter
-	// 7. AWS Bedrock
-	// 8. Azure
-	// 9. Google Cloud VertexAI
-
-	// copilot configuration
-	if key := viper.GetString("providers.copilot.apiKey"); strings.TrimSpace(key) != "" {
-		viper.SetDefault("agents.coder.model", models.CopilotGPT4o)
-		viper.SetDefault("agents.summarizer.model", models.CopilotGPT4o)
-		viper.SetDefault("agents.task.model", models.CopilotGPT4o)
-		viper.SetDefault("agents.title.model", models.CopilotGPT4o)
-		return
-	}
+	// 1. Anthropic
+	// 2. OpenAI
+	// 3. Google Gemini
+	// 4. Groq
+	// 5. OpenRouter
+	// 6. NVIDIA
+	// 7. Kilo
+	// 8. Cline
 
 	// Anthropic configuration
 	if key := viper.GetString("providers.anthropic.apiKey"); strings.TrimSpace(key) != "" {
@@ -347,88 +362,32 @@ func setProviderDefaults() {
 		return
 	}
 
-	// XAI configuration
-	if key := viper.GetString("providers.xai.apiKey"); strings.TrimSpace(key) != "" {
-		viper.SetDefault("agents.coder.model", models.XAIGrok3Beta)
-		viper.SetDefault("agents.summarizer.model", models.XAIGrok3Beta)
-		viper.SetDefault("agents.task.model", models.XAIGrok3Beta)
-		viper.SetDefault("agents.title.model", models.XAiGrok3MiniFastBeta)
+	// NVIDIA configuration
+	if key := viper.GetString("providers.nvidia.apiKey"); strings.TrimSpace(key) != "" {
+		viper.SetDefault("agents.coder.model", models.NvidiaQwen3Coder)
+		viper.SetDefault("agents.summarizer.model", models.NvidiaLlama33)
+		viper.SetDefault("agents.task.model", models.NvidiaLlama33)
+		viper.SetDefault("agents.title.model", models.NvidiaLlama33)
 		return
 	}
 
-	// AWS Bedrock configuration
-	if hasAWSCredentials() {
-		viper.SetDefault("agents.coder.model", models.BedrockClaude37Sonnet)
-		viper.SetDefault("agents.summarizer.model", models.BedrockClaude37Sonnet)
-		viper.SetDefault("agents.task.model", models.BedrockClaude37Sonnet)
-		viper.SetDefault("agents.title.model", models.BedrockClaude37Sonnet)
+	// Kilo configuration
+	if key := viper.GetString("providers.kilo.apiKey"); strings.TrimSpace(key) != "" {
+		viper.SetDefault("agents.coder.model", models.KiloClaudeSonnet45)
+		viper.SetDefault("agents.summarizer.model", models.KiloClaudeSonnet45)
+		viper.SetDefault("agents.task.model", models.KiloClaudeSonnet45)
+		viper.SetDefault("agents.title.model", models.KiloDeepSeekV32)
 		return
 	}
 
-	// Azure OpenAI configuration
-	if os.Getenv("AZURE_OPENAI_ENDPOINT") != "" {
-		viper.SetDefault("agents.coder.model", models.AzureGPT41)
-		viper.SetDefault("agents.summarizer.model", models.AzureGPT41)
-		viper.SetDefault("agents.task.model", models.AzureGPT41Mini)
-		viper.SetDefault("agents.title.model", models.AzureGPT41Mini)
+	// Cline configuration
+	if key := viper.GetString("providers.cline.apiKey"); strings.TrimSpace(key) != "" {
+		viper.SetDefault("agents.coder.model", models.ClineClaudeSonnet46)
+		viper.SetDefault("agents.summarizer.model", models.ClineClaudeSonnet46)
+		viper.SetDefault("agents.task.model", models.ClineClaudeSonnet46)
+		viper.SetDefault("agents.title.model", models.ClineMiniMaxM25)
 		return
 	}
-
-	// Google Cloud VertexAI configuration
-	if hasVertexAICredentials() {
-		viper.SetDefault("agents.coder.model", models.VertexAIGemini25)
-		viper.SetDefault("agents.summarizer.model", models.VertexAIGemini25)
-		viper.SetDefault("agents.task.model", models.VertexAIGemini25Flash)
-		viper.SetDefault("agents.title.model", models.VertexAIGemini25Flash)
-		return
-	}
-}
-
-// hasAWSCredentials checks if AWS credentials are available in the environment.
-func hasAWSCredentials() bool {
-	// Check for explicit AWS credentials
-	if os.Getenv("AWS_ACCESS_KEY_ID") != "" && os.Getenv("AWS_SECRET_ACCESS_KEY") != "" {
-		return true
-	}
-
-	// Check for AWS profile
-	if os.Getenv("AWS_PROFILE") != "" || os.Getenv("AWS_DEFAULT_PROFILE") != "" {
-		return true
-	}
-
-	// Check for AWS region
-	if os.Getenv("AWS_REGION") != "" || os.Getenv("AWS_DEFAULT_REGION") != "" {
-		return true
-	}
-
-	// Check if running on EC2 with instance profile
-	if os.Getenv("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI") != "" ||
-		os.Getenv("AWS_CONTAINER_CREDENTIALS_FULL_URI") != "" {
-		return true
-	}
-
-	return false
-}
-
-// hasVertexAICredentials checks if VertexAI credentials are available in the environment.
-func hasVertexAICredentials() bool {
-	// Check for explicit VertexAI parameters
-	if os.Getenv("VERTEXAI_PROJECT") != "" && os.Getenv("VERTEXAI_LOCATION") != "" {
-		return true
-	}
-	// Check for Google Cloud project and location
-	if os.Getenv("GOOGLE_CLOUD_PROJECT") != "" && (os.Getenv("GOOGLE_CLOUD_REGION") != "" || os.Getenv("GOOGLE_CLOUD_LOCATION") != "") {
-		return true
-	}
-	return false
-}
-
-func hasCopilotCredentials() bool {
-	// Check for explicit Copilot parameters
-	if token, _ := LoadGitHubToken(); token != "" {
-		return true
-	}
-	return false
 }
 
 // readConfig handles the result of reading a configuration file.
@@ -649,36 +608,20 @@ func getProviderAPIKey(provider models.ModelProvider) string {
 		return os.Getenv("GEMINI_API_KEY")
 	case models.ProviderGROQ:
 		return os.Getenv("GROQ_API_KEY")
-	case models.ProviderAzure:
-		return os.Getenv("AZURE_OPENAI_API_KEY")
 	case models.ProviderOpenRouter:
 		return os.Getenv("OPENROUTER_API_KEY")
-	case models.ProviderBedrock:
-		if hasAWSCredentials() {
-			return "aws-credentials-available"
-		}
-	case models.ProviderVertexAI:
-		if hasVertexAICredentials() {
-			return "vertex-ai-credentials-available"
-		}
+	case models.ProviderNVIDIA:
+		return os.Getenv("NVIDIA_API_KEY")
+	case models.ProviderKilo:
+		return os.Getenv("KILO_API_KEY")
+	case models.ProviderCline:
+		return os.Getenv("CLINE_API_KEY")
 	}
 	return ""
 }
 
 // setDefaultModelForAgent sets a default model for an agent based on available providers
 func setDefaultModelForAgent(agent AgentName) bool {
-	if hasCopilotCredentials() {
-		maxTokens := int64(5000)
-		if agent == AgentTitle {
-			maxTokens = 80
-		}
-
-		cfg.Agents[agent] = Agent{
-			Model:     models.CopilotGPT4o,
-			MaxTokens: maxTokens,
-		}
-		return true
-	}
 	// Check providers in order of preference
 	if apiKey := os.Getenv("ANTHROPIC_API_KEY"); apiKey != "" {
 		maxTokens := int64(5000)
@@ -779,34 +722,46 @@ func setDefaultModelForAgent(agent AgentName) bool {
 		return true
 	}
 
-	if hasAWSCredentials() {
+	if apiKey := os.Getenv("NVIDIA_API_KEY"); apiKey != "" {
+		model := models.NvidiaQwen3Coder
 		maxTokens := int64(5000)
 		if agent == AgentTitle {
+			model = models.NvidiaLlama33
 			maxTokens = 80
 		}
-
 		cfg.Agents[agent] = Agent{
-			Model:           models.BedrockClaude37Sonnet,
-			MaxTokens:       maxTokens,
-			ReasoningEffort: "medium", // Claude models support reasoning
+			Model:     model,
+			MaxTokens: maxTokens,
 		}
 		return true
 	}
 
-	if hasVertexAICredentials() {
-		var model models.ModelID
+	if apiKey := os.Getenv("KILO_API_KEY"); apiKey != "" {
+		model := models.KiloClaudeSonnet45
 		maxTokens := int64(5000)
-
 		if agent == AgentTitle {
-			model = models.VertexAIGemini25Flash
+			model = models.KiloDeepSeekV32
 			maxTokens = 80
-		} else {
-			model = models.VertexAIGemini25
 		}
-
 		cfg.Agents[agent] = Agent{
-			Model:     model,
-			MaxTokens: maxTokens,
+			Model:           model,
+			MaxTokens:       maxTokens,
+			ReasoningEffort: "medium",
+		}
+		return true
+	}
+
+	if apiKey := os.Getenv("CLINE_API_KEY"); apiKey != "" {
+		model := models.ClineClaudeSonnet46
+		maxTokens := int64(5000)
+		if agent == AgentTitle {
+			model = models.ClineMiniMaxM25
+			maxTokens = 80
+		}
+		cfg.Agents[agent] = Agent{
+			Model:           model,
+			MaxTokens:       maxTokens,
+			ReasoningEffort: "medium",
 		}
 		return true
 	}
@@ -858,6 +813,41 @@ func updateCfgFile(updateCfg func(config *Config)) error {
 	}
 
 	return nil
+}
+
+// SetReasoningEffort updates the thinking effort for an agent in memory.
+// An empty effort means thinking is off.
+func SetReasoningEffort(agentName AgentName, effort string) error {
+	if cfg == nil {
+		return fmt.Errorf("config not loaded")
+	}
+	agentCfg, ok := cfg.Agents[agentName]
+	if !ok {
+		return fmt.Errorf("agent %s not found", agentName)
+	}
+	agentCfg.ReasoningEffort = effort
+	cfg.Agents[agentName] = agentCfg
+	return nil
+}
+
+// CycleReasoningEffort cycles off -> low -> medium -> high -> off and returns the new value.
+func CycleReasoningEffort(agentName AgentName) string {
+	efforts := []string{"", "low", "medium", "high"}
+	current := ""
+	if cfg != nil {
+		current = cfg.Agents[agentName].ReasoningEffort
+	}
+	next := ""
+	for i, effort := range efforts {
+		if effort == current {
+			next = efforts[(i+1)%len(efforts)]
+			break
+		}
+	}
+	if cfg != nil {
+		_ = SetReasoningEffort(agentName, next)
+	}
+	return next
 }
 
 // Get returns the current configuration.
@@ -925,54 +915,4 @@ func UpdateTheme(themeName string) error {
 	return updateCfgFile(func(config *Config) {
 		config.TUI.Theme = themeName
 	})
-}
-
-// Tries to load Github token from all possible locations
-func LoadGitHubToken() (string, error) {
-	// First check environment variable
-	if token := os.Getenv("GITHUB_TOKEN"); token != "" {
-		return token, nil
-	}
-
-	// Get config directory
-	var configDir string
-	if xdgConfig := os.Getenv("XDG_CONFIG_HOME"); xdgConfig != "" {
-		configDir = xdgConfig
-	} else if runtime.GOOS == "windows" {
-		if localAppData := os.Getenv("LOCALAPPDATA"); localAppData != "" {
-			configDir = localAppData
-		} else {
-			configDir = filepath.Join(os.Getenv("HOME"), "AppData", "Local")
-		}
-	} else {
-		configDir = filepath.Join(os.Getenv("HOME"), ".config")
-	}
-
-	// Try both hosts.json and apps.json files
-	filePaths := []string{
-		filepath.Join(configDir, "github-copilot", "hosts.json"),
-		filepath.Join(configDir, "github-copilot", "apps.json"),
-	}
-
-	for _, filePath := range filePaths {
-		data, err := os.ReadFile(filePath)
-		if err != nil {
-			continue
-		}
-
-		var config map[string]map[string]interface{}
-		if err := json.Unmarshal(data, &config); err != nil {
-			continue
-		}
-
-		for key, value := range config {
-			if strings.Contains(key, "github.com") {
-				if oauthToken, ok := value["oauth_token"].(string); ok {
-					return oauthToken, nil
-				}
-			}
-		}
-	}
-
-	return "", fmt.Errorf("GitHub token not found in standard locations")
 }

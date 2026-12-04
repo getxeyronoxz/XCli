@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go"
-	"github.com/anthropics/anthropic-sdk-go/bedrock"
-	"github.com/anthropics/anthropic-sdk-go/option"
+	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/bedrock"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/getxeyronoxz/xcli/internal/config"
 	"github.com/getxeyronoxz/xcli/internal/llm/models"
 	toolsPkg "github.com/getxeyronoxz/xcli/internal/llm/tools"
@@ -162,28 +162,25 @@ func (a *anthropicClient) finishReason(reason string) message.FinishReason {
 func (a *anthropicClient) preparedMessages(messages []anthropic.MessageParam, tools []anthropic.ToolUnionParam) anthropic.MessageNewParams {
 	var thinkingParam anthropic.ThinkingConfigParamUnion
 	lastMessage := messages[len(messages)-1]
-	isUser := lastMessage.Role == anthropic.MessageParamRoleUser
+	isUser := lastMessage.OfUser != nil
 	messageContent := ""
-	temperature := anthropic.Float(0)
 	if isUser {
-		for _, m := range lastMessage.Content {
-			if m.OfText != nil && m.OfText.Text != "" {
-				messageContent = m.OfText.Text
+		for _, block := range lastMessage.OfUser.Content {
+			if block.OfText != nil && block.OfText.Text != "" {
+				messageContent = block.OfText.Text
 			}
 		}
 		if messageContent != "" && a.options.shouldThink != nil && a.options.shouldThink(messageContent) {
 			thinkingParam = anthropic.ThinkingConfigParamOfEnabled(int64(float64(a.providerOptions.maxTokens) * 0.8))
-			temperature = anthropic.Float(1)
 		}
 	}
 
 	return anthropic.MessageNewParams{
-		Model:       anthropic.Model(a.providerOptions.model.APIModel),
-		MaxTokens:   a.providerOptions.maxTokens,
-		Temperature: temperature,
-		Messages:    messages,
-		Tools:       tools,
-		Thinking:    thinkingParam,
+		Model:     anthropic.Model(a.providerOptions.model.APIModel),
+		MaxTokens: a.providerOptions.maxTokens,
+		Messages:  messages,
+		Tools:     tools,
+		Thinking:  thinkingParam,
 		System: []anthropic.TextBlockParam{
 			{
 				Text: a.providerOptions.systemMessage,

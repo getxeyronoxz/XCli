@@ -32,6 +32,7 @@ type keyMap struct {
 	Commands      key.Binding
 	Filepicker    key.Binding
 	Models        key.Binding
+	Thinking      key.Binding
 	SwitchTheme   key.Binding
 }
 
@@ -72,6 +73,11 @@ var keys = keyMap{
 	Models: key.NewBinding(
 		key.WithKeys("ctrl+o"),
 		key.WithHelp("ctrl+o", "model selection"),
+	),
+
+	Thinking: key.NewBinding(
+		key.WithKeys("ctrl+r"),
+		key.WithHelp("ctrl+r", "thinking effort"),
 	),
 
 	SwitchTheme: key.NewBinding(
@@ -508,6 +514,19 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if a.currentPage == page.ChatPage && !a.showQuit && !a.showPermissions && !a.showSessionDialog && !a.showCommandDialog {
 				a.showModelDialog = true
 				return a, nil
+			}
+			return a, nil
+		case key.Matches(msg, keys.Thinking):
+			if a.currentPage == page.ChatPage && !a.showQuit && !a.showPermissions && !a.showSessionDialog && !a.showCommandDialog && !a.showModelDialog && !a.showThemeDialog {
+				effort := config.CycleReasoningEffort(config.AgentCoder)
+				if err := a.app.CoderAgent.SetReasoningEffort(config.AgentCoder, effort); err != nil {
+					return a, util.ReportError(err)
+				}
+				label := effort
+				if label == "" {
+					label = "off"
+				}
+				return a, util.ReportInfo("Thinking effort: " + label)
 			}
 			return a, nil
 		case key.Matches(msg, keys.SwitchTheme):

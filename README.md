@@ -20,7 +20,7 @@ XCli is a Go-based CLI application that brings AI assistance to your terminal. I
 ## Features
 
 - **Interactive TUI**: Built with [Bubble Tea](https://github.com/charmbracelet/bubbletea) for a smooth terminal experience
-- **Multiple AI Providers**: Support for OpenAI, Anthropic Claude, Google Gemini, AWS Bedrock, Groq, Azure OpenAI, and OpenRouter
+- **Multiple AI Providers**: OpenAI, Anthropic Claude, Google Gemini, Groq, OpenRouter, NVIDIA, Kilo, Cline, local models, and unlimited user-defined OpenAI-compatible providers
 - **Session Management**: Save and manage multiple conversation sessions
 - **Tool Integration**: AI can execute commands, search files, and modify code
 - **Vim-like Editor**: Integrated editor with text input capabilities
@@ -98,16 +98,10 @@ You can configure XCli using environment variables:
 | `ANTHROPIC_API_KEY`        | For Claude models                                                                |
 | `OPENAI_API_KEY`           | For OpenAI models                                                                |
 | `GEMINI_API_KEY`           | For Google Gemini models                                                         |
-| `GITHUB_TOKEN`             | For Github Copilot models (see [Using Github Copilot](#using-github-copilot))    |
-| `VERTEXAI_PROJECT`         | For Google Cloud VertexAI (Gemini)                                               |
-| `VERTEXAI_LOCATION`        | For Google Cloud VertexAI (Gemini)                                               |
 | `GROQ_API_KEY`             | For Groq models                                                                  |
-| `AWS_ACCESS_KEY_ID`        | For AWS Bedrock (Claude)                                                         |
-| `AWS_SECRET_ACCESS_KEY`    | For AWS Bedrock (Claude)                                                         |
-| `AWS_REGION`               | For AWS Bedrock (Claude)                                                         |
-| `AZURE_OPENAI_ENDPOINT`    | For Azure OpenAI models                                                          |
-| `AZURE_OPENAI_API_KEY`     | For Azure OpenAI models (optional when using Entra ID)                           |
-| `AZURE_OPENAI_API_VERSION` | For Azure OpenAI models                                                          |
+| `NVIDIA_API_KEY`           | For NVIDIA NIM models                                                            |
+| `KILO_API_KEY`             | For the Kilo gateway                                                             |
+| `CLINE_API_KEY`            | For the Cline API                                                                |
 | `LOCAL_ENDPOINT`           | For self-hosted models                                                           |
 | `SHELL`                    | Default shell to use (if not specified in config)                                |
 
@@ -144,15 +138,34 @@ This is useful if you want to use a different shell than your default system she
       "apiKey": "your-api-key",
       "disabled": false
     },
-    "copilot": {
-      "disabled": false
-    },
     "groq": {
       "apiKey": "your-api-key",
       "disabled": false
     },
     "openrouter": {
       "apiKey": "your-api-key",
+      "disabled": false
+    },
+    "nvidia": {
+      "apiKey": "your-api-key",
+      "disabled": false
+    },
+    "kilo": {
+      "apiKey": "your-api-key",
+      "disabled": false
+    },
+    "cline": {
+      "apiKey": "your-api-key",
+      "disabled": false
+    }
+  },
+  "customProviders": {
+    "my-proxy": {
+      "name": "My Proxy",
+      "baseURL": "https://my-proxy.example.com/v1",
+      "apiKey": "your-api-key",
+      "models": ["model-a", "model-b"],
+      "headers": { "X-Custom": "value" },
       "disabled": false
     }
   },
@@ -217,33 +230,12 @@ XCli supports a variety of AI models from different providers:
 - Claude 3 Haiku
 - Claude 3 Opus
 
-### GitHub Copilot
-
-- GPT-3.5 Turbo
-- GPT-4
-- GPT-4o
-- GPT-4o Mini
-- GPT-4.1
-- Claude 3.5 Sonnet
-- Claude 3.7 Sonnet
-- Claude 3.7 Sonnet Thinking
-- Claude Sonnet 4
-- O1
-- O3 Mini
-- O4 Mini
-- Gemini 2.0 Flash
-- Gemini 2.5 Pro
-
 ### Google
 
 - Gemini 2.5
 - Gemini 2.5 Flash
 - Gemini 2.0 Flash
 - Gemini 2.0 Flash Lite
-
-### AWS Bedrock
-
-- Claude 3.7 Sonnet
 
 ### Groq
 
@@ -253,19 +245,34 @@ XCli supports a variety of AI models from different providers:
 - Deepseek R1 distill Llama 70b
 - Llama 3.3 70b Versatile
 
-### Azure OpenAI
+### OpenRouter
 
-- GPT-4.1 family (gpt-4.1, gpt-4.1-mini, gpt-4.1-nano)
-- GPT-4.5 Preview
-- GPT-4o family (gpt-4o, gpt-4o-mini)
-- O1 family (o1, o1-mini)
-- O3 family (o3, o3-mini)
-- O4 Mini
+- Claude, GPT, Gemini, DeepSeek and other models available from the gateway
 
-### Google Cloud VertexAI
+### NVIDIA
 
-- Gemini 2.5
-- Gemini 2.5 Flash
+- Llama 3.3 70B
+- Nemotron 3 Nano
+- DeepSeek R1
+- Qwen3 Coder 480B
+- Kimi K2 Thinking
+
+### Kilo
+
+- Claude Sonnet 4.5
+- GPT-5
+- Gemini 2.5 Pro
+- DeepSeek V3.2
+
+### Cline
+
+- Claude Sonnet 4.6
+- GPT-5
+- MiniMax M2.5 (free)
+
+### Custom providers
+
+Any number of user-defined OpenAI-compatible providers can be added under `customProviders`. Leave `models` empty to fetch IDs from `<baseURL>/models` at startup, or list them manually. They appear in the model picker as `custom.<name>.<model>`.
 
 ## Usage
 
@@ -331,9 +338,10 @@ The output format is implemented as a strongly-typed `OutputFormat` in the codeb
 | `Ctrl+?` | Toggle help dialog                                      |
 | `?`      | Toggle help dialog (when not in editing mode)           |
 | `Ctrl+L` | View logs                                               |
-| `Ctrl+A` | Switch session                                          |
+| `Ctrl+S` | Switch session                                          |
 | `Ctrl+K` | Command dialog                                          |
 | `Ctrl+O` | Toggle model selection dialog                           |
+| `Ctrl+R` | Cycle thinking effort (off → low → medium → high)       |
 | `Esc`    | Close current overlay/dialog or return to previous mode |
 
 ### Chat Page Shortcuts
@@ -381,7 +389,7 @@ The output format is implemented as a strongly-typed `OutputFormat` in the codeb
 | `→` or `right` or `tab` | Switch options right         |
 | `Enter` or `space`      | Confirm selection            |
 | `a`                     | Allow permission             |
-| `A`                     | Allow permission for session |
+| `s`                     | Allow permission for session |
 | `d`                     | Deny permission              |
 
 ### Logs Page Shortcuts
@@ -389,6 +397,16 @@ The output format is implemented as a strongly-typed `OutputFormat` in the codeb
 | Shortcut           | Action              |
 | ------------------ | ------------------- |
 | `Backspace` or `q` | Return to chat page |
+
+## Modes and permissions
+
+XCli does not have separate plan, edit, or command-run modes. Every tool call that changes files or runs commands (bash, edit, write, patch, fetch, MCP tools) asks for permission in the TUI:
+
+- `a` — allow this one call
+- `s` — allow this tool/action/path for the whole session
+- `d` — deny
+
+Non-interactive mode (`xcli -p "..."`) auto-approves all permissions for that session — this is the only built-in "auto mode". There is no global always-allow setting in the interactive TUI.
 
 ## AI Assistant Tools
 
@@ -597,24 +615,26 @@ The AI assistant can access LSP features through the `diagnostics` tool, allowin
 
 While the LSP client implementation supports the full LSP protocol (including completions, hover, definition, etc.), currently only diagnostics are exposed to the AI assistant.
 
-## Using Github Copilot
+## Using custom providers
 
-_Copilot support is currently experimental._
+Add any number of OpenAI-compatible providers under `customProviders` in `.xcli.json`:
 
-### Requirements
-- [Copilot chat in the IDE](https://github.com/settings/copilot) enabled in GitHub settings
-- One of:
-  - VSCode Github Copilot chat extension
-  - Github `gh` CLI
-  - Neovim Github Copilot plugin (`copilot.vim` or `copilot.lua`)
-  - Github token with copilot permissions
+```json
+{
+  "customProviders": {
+    "my-proxy": {
+      "name": "My Proxy",
+      "baseURL": "https://my-proxy.example.com/v1",
+      "apiKey": "your-api-key",
+      "models": [],
+      "headers": { "X-Custom": "value" },
+      "disabled": false
+    }
+  }
+}
+```
 
-If using one of the above plugins or cli tools, make sure you use the authenticate
-the tool with your github account. This should create a github token at one of the following locations:
-- ~/.config/github-copilot/[hosts,apps].json
-- $XDG_CONFIG_HOME/github-copilot/[hosts,apps].json
-
-If using an explicit github token, you may either set the $GITHUB_TOKEN environment variable or add it to the xcli.json config file at `providers.copilot.apiKey`.
+An empty `models` array fetches IDs from `<baseURL>/models` at startup. Custom models appear in the picker (Ctrl+O) as `custom.my-proxy.<model>`. Use `disabled` to hide a provider temporarily.
 
 ## Using a self-hosted model provider
 

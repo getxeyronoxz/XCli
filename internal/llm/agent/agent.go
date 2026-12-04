@@ -53,6 +53,7 @@ type Service interface {
 	IsSessionBusy(sessionID string) bool
 	IsBusy() bool
 	Update(agentName config.AgentName, modelID models.ModelID) (models.Model, error)
+	SetReasoningEffort(agentName config.AgentName, effort string) error
 	Summarize(ctx context.Context, sessionID string) error
 }
 
@@ -532,6 +533,22 @@ func (a *agent) Update(agentName config.AgentName, modelID models.ModelID) (mode
 	return a.provider.Model(), nil
 }
 
+// SetReasoningEffort applies a new thinking effort by recreating the provider.
+func (a *agent) SetReasoningEffort(agentName config.AgentName, effort string) error {
+	if a.IsBusy() {
+		return fmt.Errorf("cannot change thinking effort while processing requests")
+	}
+	if err := config.SetReasoningEffort(agentName, effort); err != nil {
+		return err
+	}
+	provider, err := createAgentProvider(agentName)
+	if err != nil {
+		return fmt.Errorf("failed to create provider for thinking effort %q: %w", effort, err)
+	}
+	a.provider = provider
+	return nil
+}
+
 func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 	if a.summarizeProvider == nil {
 		return fmt.Errorf("summarize provider not available")
@@ -738,7 +755,7 @@ func createAgentProvider(agentName config.AgentName) (provider.Provider, error) 
 				provider.WithReasoningEffort(agentConfig.ReasoningEffort),
 			),
 		)
-	} else if model.Provider == models.ProviderAnthropic && model.CanReason && agentName == config.AgentCoder {
+	} else if model.Provider == models.ProviderAnthropic && model.CanReason && agentName == config.AgentCoder && agentConfig.ReasoningEffort != "" {
 		opts = append(
 			opts,
 			provider.WithAnthropicOptions(
