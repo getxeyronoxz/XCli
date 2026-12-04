@@ -342,6 +342,7 @@ The output format is implemented as a strongly-typed `OutputFormat` in the codeb
 | `Ctrl+K` | Command dialog                                          |
 | `Ctrl+O` | Toggle model selection dialog                           |
 | `Ctrl+R` | Cycle thinking effort (off → low → medium → high)       |
+| `Ctrl+B` | Toggle permission-bypass mode                           |
 | `Esc`    | Close current overlay/dialog or return to previous mode |
 
 ### Chat Page Shortcuts
@@ -406,7 +407,9 @@ XCli does not have separate plan, edit, or command-run modes. Every tool call th
 - `s` — allow this tool/action/path for the whole session
 - `d` — deny
 
-Non-interactive mode (`xcli -p "..."`) auto-approves all permissions for that session — this is the only built-in "auto mode". There is no global always-allow setting in the interactive TUI.
+Non-interactive mode (`xcli -p "..."`) auto-approves all permissions for that session.
+
+There is exactly one extra mode in the interactive TUI: **permission bypass** (`Ctrl+B`). When on, every permission request is approved automatically and no permission dialog appears; the existing per-tool checks for bash/edit/write/patch/fetch/MCP remain in place when it is off. Toggle it again to return to normal prompting.
 
 ## AI Assistant Tools
 

@@ -33,6 +33,7 @@ type keyMap struct {
 	Filepicker    key.Binding
 	Models        key.Binding
 	Thinking      key.Binding
+	Bypass        key.Binding
 	SwitchTheme   key.Binding
 }
 
@@ -78,6 +79,11 @@ var keys = keyMap{
 	Thinking: key.NewBinding(
 		key.WithKeys("ctrl+r"),
 		key.WithHelp("ctrl+r", "thinking effort"),
+	),
+
+	Bypass: key.NewBinding(
+		key.WithKeys("ctrl+b"),
+		key.WithHelp("ctrl+b", "bypass permissions"),
 	),
 
 	SwitchTheme: key.NewBinding(
@@ -514,6 +520,17 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if a.currentPage == page.ChatPage && !a.showQuit && !a.showPermissions && !a.showSessionDialog && !a.showCommandDialog {
 				a.showModelDialog = true
 				return a, nil
+			}
+			return a, nil
+		case key.Matches(msg, keys.Bypass):
+			if !a.showQuit && !a.showPermissions && !a.showSessionDialog && !a.showCommandDialog && !a.showModelDialog && !a.showThemeDialog {
+				enabled := !a.app.Permissions.IsBypass()
+				a.app.Permissions.SetBypass(enabled)
+				label := "off"
+				if enabled {
+					label = "on"
+				}
+				return a, util.ReportInfo("Permission bypass: " + label)
 			}
 			return a, nil
 		case key.Matches(msg, keys.Thinking):

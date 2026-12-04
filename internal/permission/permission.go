@@ -6,9 +6,9 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/google/uuid"
 	"github.com/getxeyronoxz/xcli/internal/config"
 	"github.com/getxeyronoxz/xcli/internal/pubsub"
+	"github.com/google/uuid"
 )
 
 var ErrorPermissionDenied = errors.New("permission denied")
@@ -39,6 +39,8 @@ type Service interface {
 	Deny(permission PermissionRequest)
 	Request(opts CreatePermissionRequest) bool
 	AutoApproveSession(sessionID string)
+	SetBypass(enabled bool)
+	IsBypass() bool
 }
 
 type permissionService struct {
@@ -47,6 +49,16 @@ type permissionService struct {
 	sessionPermissions  []PermissionRequest
 	pendingRequests     sync.Map
 	autoApproveSessions []string
+	bypass              bool
+}
+
+// SetBypass enables or disables the single permission-bypass mode.
+func (s *permissionService) SetBypass(enabled bool) {
+	s.bypass = enabled
+}
+
+func (s *permissionService) IsBypass() bool {
+	return s.bypass
 }
 
 func (s *permissionService) GrantPersistant(permission PermissionRequest) {
@@ -72,6 +84,9 @@ func (s *permissionService) Deny(permission PermissionRequest) {
 }
 
 func (s *permissionService) Request(opts CreatePermissionRequest) bool {
+	if s.bypass {
+		return true
+	}
 	if slices.Contains(s.autoApproveSessions, opts.SessionID) {
 		return true
 	}
