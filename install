@@ -11,9 +11,6 @@ NC='\033[0m' # No Color
 requested_version=${VERSION:-}
 
 os=$(uname -s | tr '[:upper:]' '[:lower:]')
-if [[ "$os" == "darwin" ]]; then
-    os="mac"
-fi
 arch=$(uname -m)
 
 if [[ "$arch" == "aarch64" ]]; then
@@ -25,13 +22,11 @@ filename="$APP-$os-$arch.tar.gz"
 
 case "$filename" in
     *"-linux-"*)
-        [[ "$arch" == "x86_64" || "$arch" == "arm64" || "$arch" == "i386" ]] || exit 1
-    ;;
-    *"-mac-"*)
         [[ "$arch" == "x86_64" || "$arch" == "arm64" ]] || exit 1
     ;;
     *)
         echo "${RED}Unsupported OS/Arch: $os/$arch${NC}"
+        echo "${RED}XCli supports Linux and Windows. On Windows use install.ps1${NC}"
         exit 1
     ;;
 esac
@@ -40,7 +35,7 @@ INSTALL_DIR=$HOME/.xcli/bin
 mkdir -p "$INSTALL_DIR"
 
 if [ -z "$requested_version" ]; then
-    url="https://github.com/getxeyronoxz/xcli/releases/latest/download/$filename"
+    url="https://github.com/getxeyronoxz/XCli/releases/latest/download/$filename"
     specific_version=$(curl -s https://api.github.com/repos/getxeyronoxz/XCli/releases/latest | awk -F'"' '/"tag_name": "/ {gsub(/^v/, "", $4); print $4}')
 
     if [[ $? -ne 0 ]]; then
@@ -48,7 +43,7 @@ if [ -z "$requested_version" ]; then
         exit 1
     fi
 else
-    url="https://github.com/getxeyronoxz/xcli/releases/download/v${requested_version}/$filename"
+    url="https://github.com/getxeyronoxz/XCli/releases/download/v${requested_version}/$filename"
     specific_version=$requested_version
 fi
 
@@ -84,10 +79,10 @@ check_version() {
 
 download_and_install() {
     print_message info "Downloading ${ORANGE}xcli ${GREEN}version: ${YELLOW}$specific_version ${GREEN}..."
-    mkdir -p xclitmp && cd xclitmp
-    curl -# -L $url | tar xz
-    mv xcli $INSTALL_DIR
-    cd .. && rm -rf xclitmp 
+    tmp_dir=$(mktemp -d)
+    curl -# -L "$url" | tar xz -C "$tmp_dir"
+    mv "$tmp_dir/$APP" "$INSTALL_DIR"
+    rm -rf "$tmp_dir"
 }
 
 check_version

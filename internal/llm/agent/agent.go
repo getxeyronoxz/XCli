@@ -26,6 +26,9 @@ var (
 	ErrSessionBusy      = errors.New("session is currently processing another request")
 )
 
+// titleMaxTokens is the output budget used when generating a session title.
+const titleMaxTokens int64 = 80
+
 type AgentEventType string
 
 const (
@@ -52,8 +55,8 @@ type Service interface {
 	Cancel(sessionID string)
 	IsSessionBusy(sessionID string) bool
 	IsBusy() bool
-	Update(agentName config.AgentName, modelID models.ModelID) (models.Model, error)
-	SetReasoningEffort(agentName config.AgentName, effort string) error
+	Update(modelID models.ModelID) (models.Model, error)
+	SetReasoningEffort(effort string) error
 	Summarize(ctx context.Context, sessionID string) error
 }
 
@@ -72,29 +75,23 @@ type agent struct {
 }
 
 func NewAgent(
-	agentName config.AgentName,
 	sessions session.Service,
 	messages message.Service,
 	agentTools []tools.BaseTool,
 ) (Service, error) {
-	agentProvider, err := createAgentProvider(agentName)
+	agentProvider, err := createAgentProvider(prompt.GetCoderPrompt, 0)
 	if err != nil {
 		return nil, err
 	}
-	var titleProvider provider.Provider
-	// Only generate titles for the coder agent
-	if agentName == config.AgentCoder {
-		titleProvider, err = createAgentProvider(config.AgentTitle)
-		if err != nil {
-			return nil, err
-		}
+	// Titles and summaries use the same model with a dedicated system prompt.
+	// Titles only need a few tokens, so they get a small budget.
+	titleProvider, err := createAgentProvider(prompt.GetTitlePrompt, titleMaxTokens)
+	if err != nil {
+		return nil, err
 	}
-	var summarizeProvider provider.Provider
-	if agentName == config.AgentCoder {
-		summarizeProvider, err = createAgentProvider(config.AgentSummarizer)
-		if err != nil {
-			return nil, err
-		}
+	summarizeProvider, err := createAgentProvider(prompt.GetSummarizerPrompt, 0)
+	if err != nil {
+		return nil, err
 	}
 
 	agent := &agent{
@@ -514,34 +511,36 @@ func (a *agent) TrackUsage(ctx context.Context, sessionID string, model models.M
 	return nil
 }
 
-func (a *agent) Update(agentName config.AgentName, modelID models.ModelID) (models.Model, error) {
+func (a *agent) Update(modelID models.ModelID) (models.Model, error) {
 	if a.IsBusy() {
 		return models.Model{}, fmt.Errorf("cannot change model while processing requests")
 	}
 
-	if err := config.UpdateAgentModel(agentName, modelID); err != nil {
+	if err := config.UpdateModel(modelID); err != nil {
 		return models.Model{}, fmt.Errorf("failed to update config: %w", err)
 	}
 
-	provider, err := createAgentProvider(agentName)
+	provider, err := createAgentProvider(prompt.GetCoderPrompt, 0)
 	if err != nil {
 		return models.Model{}, fmt.Errorf("failed to create provider for model %s: %w", modelID, err)
 	}
 
 	a.provider = provider
+	a.titleProvider, _ = createAgentProvider(prompt.GetTitlePrompt, titleMaxTokens)
+	a.summarizeProvider, _ = createAgentProvider(prompt.GetSummarizerPrompt, 0)
 
 	return a.provider.Model(), nil
 }
 
 // SetReasoningEffort applies a new thinking effort by recreating the provider.
-func (a *agent) SetReasoningEffort(agentName config.AgentName, effort string) error {
+func (a *agent) SetReasoningEffort(effort string) error {
 	if a.IsBusy() {
 		return fmt.Errorf("cannot change thinking effort while processing requests")
 	}
-	if err := config.SetReasoningEffort(agentName, effort); err != nil {
+	if err := config.SetReasoningEffort(effort); err != nil {
 		return err
 	}
-	provider, err := createAgentProvider(agentName)
+	provider, err := createAgentProvider(prompt.GetCoderPrompt, 0)
 	if err != nil {
 		return fmt.Errorf("failed to create provider for thinking effort %q: %w", effort, err)
 	}
@@ -720,15 +719,12 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 	return nil
 }
 
-func createAgentProvider(agentName config.AgentName) (provider.Provider, error) {
+func createAgentProvider(systemPrompt func(models.ModelProvider) string, maxTokensOverride int64) (provider.Provider, error) {
 	cfg := config.Get()
-	agentConfig, ok := cfg.Agents[agentName]
+	modelID := models.ModelID(cfg.Model)
+	model, ok := models.SupportedModels[modelID]
 	if !ok {
-		return nil, fmt.Errorf("agent %s not found", agentName)
-	}
-	model, ok := models.SupportedModels[agentConfig.Model]
-	if !ok {
-		return nil, fmt.Errorf("model %s not supported", agentConfig.Model)
+		return nil, fmt.Errorf("model %s not supported", modelID)
 	}
 
 	providerCfg, ok := cfg.Providers[model.Provider]
@@ -739,27 +735,30 @@ func createAgentProvider(agentName config.AgentName) (provider.Provider, error) 
 		return nil, fmt.Errorf("provider %s is not enabled", model.Provider)
 	}
 	maxTokens := model.DefaultMaxTokens
-	if agentConfig.MaxTokens > 0 {
-		maxTokens = agentConfig.MaxTokens
+	if cfg.MaxTokens > 0 {
+		maxTokens = cfg.MaxTokens
+	}
+	if maxTokensOverride > 0 {
+		maxTokens = maxTokensOverride
 	}
 	opts := []provider.ProviderClientOption{
 		provider.WithAPIKey(providerCfg.APIKey),
 		provider.WithModel(model),
-		provider.WithSystemMessage(prompt.GetAgentPrompt(agentName, model.Provider)),
+		provider.WithSystemMessage(systemPrompt(model.Provider)),
 		provider.WithMaxTokens(maxTokens),
 	}
-	if model.Provider == models.ProviderOpenAI || model.Provider == models.ProviderLocal && model.CanReason {
+	if model.CanReason && (model.Provider == models.ProviderOpenAI || model.Provider == models.ProviderLocal) {
 		opts = append(
 			opts,
 			provider.WithOpenAIOptions(
-				provider.WithReasoningEffort(agentConfig.ReasoningEffort),
+				provider.WithReasoningEffort(cfg.ReasoningEffort),
 			),
 		)
-	} else if model.Provider == models.ProviderAnthropic && model.CanReason && agentName == config.AgentCoder && agentConfig.ReasoningEffort != "" {
+	} else if model.Provider == models.ProviderAnthropic && model.CanReason && cfg.ReasoningEffort != "" {
 		opts = append(
 			opts,
 			provider.WithAnthropicOptions(
-				provider.WithAnthropicShouldThinkFn(provider.DefaultShouldThinkFn),
+				provider.WithAnthropicShouldThinkFn(func(string) bool { return true }),
 			),
 		)
 	}

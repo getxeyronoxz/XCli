@@ -45,20 +45,8 @@ Here's an example configuration that conforms to the schema:
       "apiKey": "your-api-key"
     }
   },
-  "agents": {
-    "coder": {
-      "model": "claude-3.7-sonnet",
-      "maxTokens": 5000,
-      "reasoningEffort": "medium"
-    },
-    "task": {
-      "model": "claude-3.7-sonnet",
-      "maxTokens": 5000
-    },
-    "title": {
-      "model": "claude-3.7-sonnet",
-      "maxTokens": 80
-    }
-  }
+  "model": "anthropic.claude-4-sonnet",
+  "maxTokens": 5000,
+  "reasoningEffort": "medium"
 }
 ```

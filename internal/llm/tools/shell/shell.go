@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/getxeyronoxz/xcli/internal/config"
@@ -20,9 +19,19 @@ type PersistentShell struct {
 	stdin        *os.File
 	isAlive      bool
 	cwd          string
+	kind         shellKind
 	mu           sync.Mutex
 	commandQueue chan *commandExecution
 }
+
+// shellKind identifies the syntax used to run commands in the shell.
+type shellKind int
+
+const (
+	shellBash shellKind = iota
+	shellPowerShell
+	shellCMD
+)
 
 type commandExecution struct {
 	command    string
@@ -72,15 +81,18 @@ func newPersistentShell(cwd string) *PersistentShell {
 	}
 
 	if shellPath == "" {
-		shellPath = os.Getenv("SHELL")
-		if shellPath == "" {
-			shellPath = "/bin/bash"
-		}
+		shellPath, shellArgs = defaultShell()
 	}
+
+	kind := detectShellKind(shellPath)
 
 	// Default shell args
 	if len(shellArgs) == 0 {
-		shellArgs = []string{"-l"}
+		shellArgs = defaultShellArgs(shellPath)
+	}
+	if kind == shellCMD {
+		// cmd.exe does not understand PowerShell style switches
+		shellArgs = filterPowerShellArgs(shellArgs)
 	}
 
 	cmd := exec.Command(shellPath, shellArgs...)
@@ -103,6 +115,7 @@ func newPersistentShell(cwd string) *PersistentShell {
 		stdin:        stdinPipe.(*os.File),
 		isAlive:      true,
 		cwd:          cwd,
+		kind:         kind,
 		commandQueue: make(chan *commandExecution, 10),
 	}
 
@@ -127,6 +140,37 @@ func newPersistentShell(cwd string) *PersistentShell {
 	}()
 
 	return shell
+}
+
+// detectShellKind maps a shell executable to the syntax used for commands.
+func detectShellKind(path string) shellKind {
+	base := strings.ToLower(filepath.Base(path))
+	// Windows paths use backslashes, which filepath.Base only splits when the
+	// code runs on Windows.
+	if idx := strings.LastIndexAny(base, `\/`); idx >= 0 {
+		base = base[idx+1:]
+	}
+	switch {
+	case strings.Contains(base, "pwsh"), strings.Contains(base, "powershell"):
+		return shellPowerShell
+	case base == "cmd" || base == "cmd.exe":
+		return shellCMD
+	default:
+		return shellBash
+	}
+}
+
+// filterPowerShellArgs removes PowerShell style switches from the argument
+// list, they are not understood by cmd.exe.
+func filterPowerShellArgs(args []string) []string {
+	filtered := make([]string, 0, len(args))
+	for _, arg := range args {
+		if strings.HasPrefix(arg, "-") {
+			continue
+		}
+		filtered = append(filtered, arg)
+	}
+	return filtered
 }
 
 func (s *PersistentShell) processCommands() {
@@ -161,18 +205,7 @@ func (s *PersistentShell) execCommand(command string, timeout time.Duration, ctx
 		os.Remove(cwdFile)
 	}()
 
-	fullCommand := fmt.Sprintf(`
-eval %s < /dev/null > %s 2> %s
-EXEC_EXIT_CODE=$?
-pwd > %s
-echo $EXEC_EXIT_CODE > %s
-`,
-		shellQuote(command),
-		shellQuote(stdoutFile),
-		shellQuote(stderrFile),
-		shellQuote(cwdFile),
-		shellQuote(statusFile),
-	)
+	fullCommand := s.wrapCommand(command, stdoutFile, stderrFile, cwdFile, statusFile)
 
 	_, err := s.stdin.Write([]byte(fullCommand + "\n"))
 	if err != nil {
@@ -225,7 +258,7 @@ echo $EXEC_EXIT_CODE > %s
 
 	exitCode := 0
 	if exitCodeStr != "" {
-		fmt.Sscanf(exitCodeStr, "%d", &exitCode)
+		fmt.Sscanf(strings.TrimSpace(exitCodeStr), "%d", &exitCode)
 	} else if interrupted {
 		exitCode = 143
 		stderr += "\nCommand execution timed out or was interrupted"
@@ -243,28 +276,36 @@ echo $EXEC_EXIT_CODE > %s
 	}
 }
 
-func (s *PersistentShell) killChildren() {
-	if s.cmd == nil || s.cmd.Process == nil {
-		return
-	}
-
-	pgrepCmd := exec.Command("pgrep", "-P", fmt.Sprintf("%d", s.cmd.Process.Pid))
-	output, err := pgrepCmd.Output()
-	if err != nil {
-		return
-	}
-
-	for pidStr := range strings.SplitSeq(string(output), "\n") {
-		if pidStr = strings.TrimSpace(pidStr); pidStr != "" {
-			var pid int
-			fmt.Sscanf(pidStr, "%d", &pid)
-			if pid > 0 {
-				proc, err := os.FindProcess(pid)
-				if err == nil {
-					proc.Signal(syscall.SIGTERM)
-				}
-			}
-		}
+// wrapCommand builds the shell specific snippet that runs a command and
+// records stdout, stderr, exit code and the working directory.
+func (s *PersistentShell) wrapCommand(command, stdoutFile, stderrFile, cwdFile, statusFile string) string {
+	switch s.kind {
+	case shellPowerShell:
+		return fmt.Sprintf(`
+try { & { %s } 1> %s 2> %s } catch { $_ | Out-File -Append -FilePath %s }
+$code = if ($null -ne $LASTEXITCODE) { $LASTEXITCODE } else { 0 }
+Set-Content -Path %s -Value $code
+Set-Content -Path %s -Value (Get-Location).Path
+`, command, psQuote(stdoutFile), psQuote(stderrFile), psQuote(stderrFile), psQuote(statusFile), psQuote(cwdFile))
+	case shellCMD:
+		return fmt.Sprintf(`
+%s > %s 2> %s
+echo %%ERRORLEVEL%% > %s
+cd > %s
+`, command, cmdQuote(stdoutFile), cmdQuote(stderrFile), cmdQuote(statusFile), cmdQuote(cwdFile))
+	default:
+		return fmt.Sprintf(`
+eval %s < /dev/null > %s 2> %s
+EXEC_EXIT_CODE=$?
+pwd > %s
+echo $EXEC_EXIT_CODE > %s
+`,
+			shellQuote(command),
+			shellQuote(stdoutFile),
+			shellQuote(stderrFile),
+			shellQuote(cwdFile),
+			shellQuote(statusFile),
+		)
 	}
 }
 
@@ -303,6 +344,16 @@ func (s *PersistentShell) Close() {
 
 func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'"
+}
+
+// psQuote quotes a path for PowerShell.
+func psQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
+}
+
+// cmdQuote quotes a path for cmd.exe.
+func cmdQuote(s string) string {
+	return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
 }
 
 func readFileOrEmpty(path string) string {

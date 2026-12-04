@@ -2,17 +2,37 @@
 
 A terminal-based AI coding assistant. The product is **X**, the CLI is **XCli**, the binary is **`xcli`**.
 
+Supported platforms: **Linux** (Arch, Ubuntu and other distributions) and **Windows** (PowerShell and CMD).
+
 ## Install
 
-```bash
-# install script
-curl -fsSL https://raw.githubusercontent.com/getxeyronoxz/XCli/refs/heads/main/install | bash
+### Linux
 
-# or with Go (>= 1.27)
-go install github.com/getxeyronoxz/xcli@latest
+```bash
+curl -fsSL https://raw.githubusercontent.com/getxeyronoxz/XCli/refs/heads/main/install | bash
 ```
 
-Also packaged as `xcli-bin` (AUR), a Homebrew cask (`brew install --cask getxeyronoxz/tap/xcli`) and `deb`/`rpm` packages.
+`deb` and `rpm` packages are attached to every release. An AUR package (`xcli-bin`) is prepared and published once AUR credentials are added.
+
+### Windows
+
+```powershell
+irm https://raw.githubusercontent.com/getxeyronoxz/XCli/refs/heads/main/install.ps1 | iex
+```
+
+Or download `install.ps1` first and run it from PowerShell or from CMD:
+
+```cmd
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+The installer puts `xcli.exe` in `%LOCALAPPDATA%\Programs\xcli` and adds it to your user `PATH`.
+
+### Go
+
+```bash
+go install github.com/getxeyronoxz/xcli@latest
+```
 
 Check the installed version:
 
@@ -91,9 +111,9 @@ XCli reads, in order of increasing precedence:
 | --- | --- |
 | `providers` | Per-provider `apiKey` / `disabled` |
 | `customProviders` | User-defined OpenAI-compatible providers |
-| `agents` | Per-agent `model`, `maxTokens`, `reasoningEffort` |
-| `model` | Default coder model |
-| `defaultAgent` | Default agent |
+| `model` | Model ID used by the build agent (there is a single agent) |
+| `maxTokens` | Maximum tokens per request |
+| `reasoningEffort` | `low`, `medium` or `high` for models that support reasoning |
 | `permissions` | `allow` / `ask` / `deny` tool rules (see below) |
 | `mcpServers` | MCP server definitions |
 | `env` | Extra environment variables set before providers start |
@@ -102,7 +122,7 @@ XCli reads, in order of increasing precedence:
 | `customThemes` | Named color palettes shown in the theme picker |
 | `statusline` | `{ "enabled": true, "format": "{model} / {effort}" }` — `{model}`, `{effort}`, `{theme}`, `{session}` |
 | `contextPaths` | Files/directories loaded as project context (`X.md`/`x.md` included by default) |
-| `shell` | Shell used by the bash tool |
+| `shell` | Shell used by the bash tool (defaults to PowerShell or CMD on Windows, `$SHELL` on Linux) |
 | `lsp` | Language servers to start |
 
 ### Keybindings
@@ -208,7 +228,7 @@ Rules are `Tool` or `Tool(specifier)` with `*` wildcards. Bash rules match comma
 ## Development
 
 ```bash
-git clone https://github.com/getxeyronoxz/xcli.git
+git clone https://github.com/getxeyronoxz/XCli.git
 cd XCli
 go build ./...
 go test ./...

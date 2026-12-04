@@ -1,17 +1,18 @@
 package provider
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"os"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/anthropics/anthropic-sdk-go/v2/bedrock"
-	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/getxeyronoxz/xcli/internal/config"
 	"github.com/getxeyronoxz/xcli/internal/llm/models"
 	toolsPkg "github.com/getxeyronoxz/xcli/internal/llm/tools"
@@ -19,10 +20,15 @@ import (
 	"github.com/getxeyronoxz/xcli/internal/message"
 )
 
+const (
+	anthropicDefaultBaseURL = "https://api.anthropic.com"
+	anthropicAPIVersion     = "2023-06-01"
+)
+
 type anthropicOptions struct {
-	useBedrock   bool
 	disableCache bool
 	shouldThink  func(userMessage string) bool
+	baseURL      string
 }
 
 type AnthropicOption func(*anthropicOptions)
@@ -30,115 +36,258 @@ type AnthropicOption func(*anthropicOptions)
 type anthropicClient struct {
 	providerOptions providerClientOptions
 	options         anthropicOptions
-	client          anthropic.Client
+	client          *http.Client
 }
 
 type AnthropicClient ProviderClient
 
 func newAnthropicClient(opts providerClientOptions) AnthropicClient {
-	anthropicOpts := anthropicOptions{}
+	baseURL := anthropicBaseURLFromEnv()
+	if baseURL == "" {
+		baseURL = anthropicDefaultBaseURL
+	}
+	anthropicOpts := anthropicOptions{
+		baseURL: baseURL,
+	}
 	for _, o := range opts.anthropicOptions {
 		o(&anthropicOpts)
 	}
-
-	anthropicClientOptions := []option.RequestOption{}
-	if opts.apiKey != "" {
-		anthropicClientOptions = append(anthropicClientOptions, option.WithAPIKey(opts.apiKey))
-	}
-	if anthropicOpts.useBedrock {
-		anthropicClientOptions = append(anthropicClientOptions, bedrock.WithLoadDefaultConfig(context.Background()))
+	if anthropicOpts.baseURL == "" {
+		anthropicOpts.baseURL = anthropicDefaultBaseURL
 	}
 
-	client := anthropic.NewClient(anthropicClientOptions...)
 	return &anthropicClient{
 		providerOptions: opts,
 		options:         anthropicOpts,
-		client:          client,
+		client:          &http.Client{Timeout: 10 * time.Minute},
 	}
 }
 
-func (a *anthropicClient) convertMessages(messages []message.Message) (anthropicMessages []anthropic.MessageParam) {
+// --- wire types -----------------------------------------------------------
+
+type anthropicCacheControl struct {
+	Type string `json:"type"`
+}
+
+type anthropicImageSource struct {
+	Type      string `json:"type"`
+	MediaType string `json:"media_type"`
+	Data      string `json:"data"`
+}
+
+// anthropicContentBlock is a content block of a message. Only the fields
+// relevant for the block type are sent.
+type anthropicContentBlock struct {
+	Type         string                 `json:"type"`
+	Text         string                 `json:"text,omitempty"`
+	CacheControl *anthropicCacheControl `json:"cache_control,omitempty"`
+	Source       *anthropicImageSource  `json:"source,omitempty"`
+	ID           string                 `json:"id,omitempty"`
+	Name         string                 `json:"name,omitempty"`
+	Input        json.RawMessage        `json:"input,omitempty"`
+	ToolUseID    string                 `json:"tool_use_id,omitempty"`
+	Content      string                 `json:"content,omitempty"`
+	IsError      bool                   `json:"is_error,omitempty"`
+	Thinking     string                 `json:"thinking,omitempty"`
+	Signature    string                 `json:"signature,omitempty"`
+}
+
+type anthropicMessage struct {
+	Role    string                  `json:"role"`
+	Content []anthropicContentBlock `json:"content"`
+}
+
+type anthropicTextBlock struct {
+	Type         string                 `json:"type"`
+	Text         string                 `json:"text"`
+	CacheControl *anthropicCacheControl `json:"cache_control,omitempty"`
+}
+
+type anthropicToolInputSchema struct {
+	Type       string         `json:"type"`
+	Properties map[string]any `json:"properties,omitempty"`
+	Required   []string       `json:"required,omitempty"`
+}
+
+type anthropicTool struct {
+	Name         string                   `json:"name"`
+	Description  string                   `json:"description,omitempty"`
+	InputSchema  anthropicToolInputSchema `json:"input_schema"`
+	CacheControl *anthropicCacheControl   `json:"cache_control,omitempty"`
+}
+
+type anthropicThinkingConfig struct {
+	Type         string `json:"type"`
+	BudgetTokens int64  `json:"budget_tokens,omitempty"`
+}
+
+type anthropicRequest struct {
+	Model     string                   `json:"model"`
+	MaxTokens int64                    `json:"max_tokens"`
+	System    []anthropicTextBlock     `json:"system,omitempty"`
+	Messages  []anthropicMessage       `json:"messages"`
+	Tools     []anthropicTool          `json:"tools,omitempty"`
+	Thinking  *anthropicThinkingConfig `json:"thinking,omitempty"`
+	Stream    bool                     `json:"stream,omitempty"`
+}
+
+type anthropicUsage struct {
+	InputTokens              int64 `json:"input_tokens"`
+	OutputTokens             int64 `json:"output_tokens"`
+	CacheCreationInputTokens int64 `json:"cache_creation_input_tokens"`
+	CacheReadInputTokens     int64 `json:"cache_read_input_tokens"`
+}
+
+type anthropicResponse struct {
+	ID         string                  `json:"id"`
+	Model      string                  `json:"model"`
+	Role       string                  `json:"role"`
+	Content    []anthropicContentBlock `json:"content"`
+	StopReason string                  `json:"stop_reason"`
+	Usage      anthropicUsage          `json:"usage"`
+}
+
+type anthropicDelta struct {
+	Type        string `json:"type"`
+	Text        string `json:"text,omitempty"`
+	Thinking    string `json:"thinking,omitempty"`
+	PartialJSON string `json:"partial_json,omitempty"`
+	Signature   string `json:"signature,omitempty"`
+	StopReason  string `json:"stop_reason,omitempty"`
+}
+
+type anthropicStreamEvent struct {
+	Type         string                 `json:"type"`
+	Index        int                    `json:"index"`
+	ContentBlock *anthropicContentBlock `json:"content_block,omitempty"`
+	Delta        *anthropicDelta        `json:"delta,omitempty"`
+	Usage        *anthropicUsage        `json:"usage,omitempty"`
+	StopReason   string                 `json:"stop_reason,omitempty"`
+	Error        *anthropicErrorBody    `json:"error,omitempty"`
+}
+
+type anthropicErrorBody struct {
+	Type    string `json:"type"`
+	Message string `json:"message"`
+}
+
+// anthropicAPIError carries the HTTP status of a failed request.
+type anthropicAPIError struct {
+	StatusCode int
+	Type       string
+	Message    string
+}
+
+func (e *anthropicAPIError) Error() string {
+	if e.Message != "" {
+		return fmt.Sprintf("anthropic api error (%d): %s", e.StatusCode, e.Message)
+	}
+	return fmt.Sprintf("anthropic api error (%d)", e.StatusCode)
+}
+
+// --- request building -----------------------------------------------------
+
+func (a *anthropicClient) convertMessages(messages []message.Message) []anthropicMessage {
+	var anthropicMessages []anthropicMessage
 	for i, msg := range messages {
-		cache := false
-		if i > len(messages)-3 {
-			cache = true
-		}
+		cache := i > len(messages)-3
 		switch msg.Role {
 		case message.User:
-			content := anthropic.NewTextBlock(msg.Content().String())
+			content := anthropicContentBlock{Type: "text", Text: msg.Content().String()}
 			if cache && !a.options.disableCache {
-				content.OfText.CacheControl = anthropic.CacheControlEphemeralParam{
-					Type: "ephemeral",
-				}
+				content.CacheControl = &anthropicCacheControl{Type: "ephemeral"}
 			}
-			var contentBlocks []anthropic.ContentBlockParamUnion
-			contentBlocks = append(contentBlocks, content)
+			contentBlocks := []anthropicContentBlock{content}
 			for _, binaryContent := range msg.BinaryContent() {
-				base64Image := binaryContent.String(models.ProviderAnthropic)
-				imageBlock := anthropic.NewImageBlockBase64(binaryContent.MIMEType, base64Image)
-				contentBlocks = append(contentBlocks, imageBlock)
+				contentBlocks = append(contentBlocks, anthropicContentBlock{
+					Type: "image",
+					Source: &anthropicImageSource{
+						Type:      "base64",
+						MediaType: binaryContent.MIMEType,
+						Data:      binaryContent.String(models.ProviderAnthropic),
+					},
+				})
 			}
-			anthropicMessages = append(anthropicMessages, anthropic.NewUserMessage(contentBlocks...))
+			anthropicMessages = append(anthropicMessages, anthropicMessage{
+				Role:    "user",
+				Content: contentBlocks,
+			})
 
 		case message.Assistant:
-			blocks := []anthropic.ContentBlockParamUnion{}
+			var blocks []anthropicContentBlock
 			if msg.Content().String() != "" {
-				content := anthropic.NewTextBlock(msg.Content().String())
+				content := anthropicContentBlock{Type: "text", Text: msg.Content().String()}
 				if cache && !a.options.disableCache {
-					content.OfText.CacheControl = anthropic.CacheControlEphemeralParam{
-						Type: "ephemeral",
-					}
+					content.CacheControl = &anthropicCacheControl{Type: "ephemeral"}
 				}
 				blocks = append(blocks, content)
 			}
 
 			for _, toolCall := range msg.ToolCalls() {
 				var inputMap map[string]any
-				err := json.Unmarshal([]byte(toolCall.Input), &inputMap)
+				if err := json.Unmarshal([]byte(toolCall.Input), &inputMap); err != nil {
+					continue
+				}
+				input, err := json.Marshal(inputMap)
 				if err != nil {
 					continue
 				}
-				blocks = append(blocks, anthropic.NewToolUseBlock(toolCall.ID, inputMap, toolCall.Name))
+				blocks = append(blocks, anthropicContentBlock{
+					Type:  "tool_use",
+					ID:    toolCall.ID,
+					Name:  toolCall.Name,
+					Input: input,
+				})
 			}
 
 			if len(blocks) == 0 {
 				logging.Warn("There is a message without content, investigate, this should not happen")
 				continue
 			}
-			anthropicMessages = append(anthropicMessages, anthropic.NewAssistantMessage(blocks...))
+			anthropicMessages = append(anthropicMessages, anthropicMessage{
+				Role:    "assistant",
+				Content: blocks,
+			})
 
 		case message.Tool:
-			results := make([]anthropic.ContentBlockParamUnion, len(msg.ToolResults()))
-			for i, toolResult := range msg.ToolResults() {
-				results[i] = anthropic.NewToolResultBlock(toolResult.ToolCallID, toolResult.Content, toolResult.IsError)
+			results := make([]anthropicContentBlock, 0, len(msg.ToolResults()))
+			for _, toolResult := range msg.ToolResults() {
+				results = append(results, anthropicContentBlock{
+					Type:      "tool_result",
+					ToolUseID: toolResult.ToolCallID,
+					Content:   toolResult.Content,
+					IsError:   toolResult.IsError,
+				})
 			}
-			anthropicMessages = append(anthropicMessages, anthropic.NewUserMessage(results...))
+			anthropicMessages = append(anthropicMessages, anthropicMessage{
+				Role:    "user",
+				Content: results,
+			})
 		}
 	}
-	return
+	return anthropicMessages
 }
 
-func (a *anthropicClient) convertTools(tools []toolsPkg.BaseTool) []anthropic.ToolUnionParam {
-	anthropicTools := make([]anthropic.ToolUnionParam, len(tools))
+func (a *anthropicClient) convertTools(tools []toolsPkg.BaseTool) []anthropicTool {
+	anthropicTools := make([]anthropicTool, 0, len(tools))
 
 	for i, tool := range tools {
 		info := tool.Info()
-		toolParam := anthropic.ToolParam{
+		toolParam := anthropicTool{
 			Name:        info.Name,
-			Description: anthropic.String(info.Description),
-			InputSchema: anthropic.ToolInputSchemaParam{
+			Description: info.Description,
+			InputSchema: anthropicToolInputSchema{
+				Type:       "object",
 				Properties: info.Parameters,
-				// TODO: figure out how we can tell claude the required fields?
+				Required:   info.Required,
 			},
 		}
 
 		if i == len(tools)-1 && !a.options.disableCache {
-			toolParam.CacheControl = anthropic.CacheControlEphemeralParam{
-				Type: "ephemeral",
-			}
+			toolParam.CacheControl = &anthropicCacheControl{Type: "ephemeral"}
 		}
 
-		anthropicTools[i] = anthropic.ToolUnionParam{OfTool: &toolParam}
+		anthropicTools = append(anthropicTools, toolParam)
 	}
 
 	return anthropicTools
@@ -159,32 +308,42 @@ func (a *anthropicClient) finishReason(reason string) message.FinishReason {
 	}
 }
 
-func (a *anthropicClient) preparedMessages(messages []anthropic.MessageParam, tools []anthropic.ToolUnionParam) anthropic.MessageNewParams {
-	var thinkingParam anthropic.ThinkingConfigParamUnion
-	lastMessage := messages[len(messages)-1]
-	isUser := lastMessage.OfUser != nil
-	messageContent := ""
-	if isUser {
-		for _, block := range lastMessage.OfUser.Content {
-			if block.OfText != nil && block.OfText.Text != "" {
-				messageContent = block.OfText.Text
+func (a *anthropicClient) preparedMessages(messages []anthropicMessage, tools []anthropicTool) anthropicRequest {
+	var thinking *anthropicThinkingConfig
+	if len(messages) > 0 {
+		lastMessage := messages[len(messages)-1]
+		if lastMessage.Role == "user" {
+			messageContent := ""
+			for _, block := range lastMessage.Content {
+				if block.Type == "text" && block.Text != "" {
+					messageContent = block.Text
+				}
 			}
-		}
-		if messageContent != "" && a.options.shouldThink != nil && a.options.shouldThink(messageContent) {
-			thinkingParam = anthropic.ThinkingConfigParamOfEnabled(int64(float64(a.providerOptions.maxTokens) * 0.8))
+			if messageContent != "" && a.options.shouldThink != nil && a.options.shouldThink(messageContent) {
+				// Anthropic requires a thinking budget of at least 1024 tokens
+				// that stays below max_tokens, so thinking is only enabled when
+				// the configured output budget allows it.
+				if budget := a.thinkingBudget(); budget > 0 {
+					thinking = &anthropicThinkingConfig{
+						Type:         "enabled",
+						BudgetTokens: budget,
+					}
+				}
+			}
 		}
 	}
 
-	return anthropic.MessageNewParams{
-		Model:     anthropic.Model(a.providerOptions.model.APIModel),
+	return anthropicRequest{
+		Model:     a.providerOptions.model.APIModel,
 		MaxTokens: a.providerOptions.maxTokens,
 		Messages:  messages,
 		Tools:     tools,
-		Thinking:  thinkingParam,
-		System: []anthropic.TextBlockParam{
+		Thinking:  thinking,
+		System: []anthropicTextBlock{
 			{
+				Type: "text",
 				Text: a.providerOptions.systemMessage,
-				CacheControl: anthropic.CacheControlEphemeralParam{
+				CacheControl: &anthropicCacheControl{
 					Type: "ephemeral",
 				},
 			},
@@ -192,10 +351,79 @@ func (a *anthropicClient) preparedMessages(messages []anthropic.MessageParam, to
 	}
 }
 
-func (a *anthropicClient) send(ctx context.Context, messages []message.Message, tools []toolsPkg.BaseTool) (resposne *ProviderResponse, err error) {
+// thinkingBudget returns a safe thinking budget for the current request, or 0
+// when the output budget is too small to enable extended thinking.
+func (a *anthropicClient) thinkingBudget() int64 {
+	const minThinkingBudget int64 = 1024
+
+	maxTokens := a.providerOptions.maxTokens
+	if maxTokens <= minThinkingBudget {
+		return 0
+	}
+	budget := int64(float64(maxTokens) * 0.8)
+	if budget < minThinkingBudget {
+		budget = minThinkingBudget
+	}
+	if budget >= maxTokens {
+		budget = maxTokens - 1
+	}
+	return budget
+}
+
+// --- transport ------------------------------------------------------------
+
+func (a *anthropicClient) endpoint(path string) string {
+	return strings.TrimSuffix(a.options.baseURL, "/") + path
+}
+
+func (a *anthropicClient) newRequest(ctx context.Context, body anthropicRequest) (*http.Request, error) {
+	payload, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to encode request: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.endpoint("/v1/messages"), bytes.NewReader(payload))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("anthropic-version", anthropicAPIVersion)
+	if a.providerOptions.apiKey != "" {
+		req.Header.Set("x-api-key", a.providerOptions.apiKey)
+	}
+	return req, nil
+}
+
+func (a *anthropicClient) do(ctx context.Context, body anthropicRequest) (*http.Response, error) {
+	req, err := a.newRequest(ctx, body)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := a.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode >= 400 {
+		defer resp.Body.Close()
+		data, _ := io.ReadAll(resp.Body)
+		apiErr := &anthropicAPIError{StatusCode: resp.StatusCode}
+		var payload struct {
+			Error *anthropicErrorBody `json:"error"`
+		}
+		if json.Unmarshal(data, &payload) == nil && payload.Error != nil {
+			apiErr.Type = payload.Error.Type
+			apiErr.Message = payload.Error.Message
+		} else if len(data) > 0 {
+			apiErr.Message = strings.TrimSpace(string(data))
+		}
+		return nil, apiErr
+	}
+	return resp, nil
+}
+
+func (a *anthropicClient) send(ctx context.Context, messages []message.Message, tools []toolsPkg.BaseTool) (*ProviderResponse, error) {
 	preparedMessages := a.preparedMessages(a.convertMessages(messages), a.convertTools(tools))
 	cfg := config.Get()
-	if cfg.Debug {
+	if cfg != nil && cfg.Debug {
 		jsonData, _ := json.Marshal(preparedMessages)
 		logging.Debug("Prepared messages", "messages", string(jsonData))
 	}
@@ -203,11 +431,7 @@ func (a *anthropicClient) send(ctx context.Context, messages []message.Message, 
 	attempts := 0
 	for {
 		attempts++
-		anthropicResponse, err := a.client.Messages.New(
-			ctx,
-			preparedMessages,
-		)
-		// If there is an error we are going to see if we can retry the call
+		resp, err := a.do(ctx, preparedMessages)
 		if err != nil {
 			logging.Error("Error in Anthropic API call", "error", err)
 			retry, after, retryErr := a.shouldRetry(attempts, err)
@@ -225,29 +449,36 @@ func (a *anthropicClient) send(ctx context.Context, messages []message.Message, 
 			}
 			return nil, retryErr
 		}
+		defer resp.Body.Close()
+
+		var parsed anthropicResponse
+		if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+			return nil, fmt.Errorf("failed to decode response: %w", err)
+		}
 
 		content := ""
-		for _, block := range anthropicResponse.Content {
-			if text, ok := block.AsAny().(anthropic.TextBlock); ok {
-				content += text.Text
+		for _, block := range parsed.Content {
+			if block.Type == "text" {
+				content += block.Text
 			}
 		}
 
 		return &ProviderResponse{
 			Content:   content,
-			ToolCalls: a.toolCalls(*anthropicResponse),
-			Usage:     a.usage(*anthropicResponse),
+			ToolCalls: a.toolCalls(parsed),
+			Usage:     a.usage(parsed),
 		}, nil
 	}
 }
 
 func (a *anthropicClient) stream(ctx context.Context, messages []message.Message, tools []toolsPkg.BaseTool) <-chan ProviderEvent {
 	preparedMessages := a.preparedMessages(a.convertMessages(messages), a.convertTools(tools))
+	preparedMessages.Stream = true
 	cfg := config.Get()
 
 	var sessionId string
 	requestSeqId := (len(messages) + 1) / 2
-	if cfg.Debug {
+	if cfg != nil && cfg.Debug {
 		if sid, ok := ctx.Value(toolsPkg.SessionIDContextKey).(string); ok {
 			sessionId = sid
 		}
@@ -258,130 +489,46 @@ func (a *anthropicClient) stream(ctx context.Context, messages []message.Message
 		} else {
 			logging.Debug("Prepared messages", "messages", string(jsonData))
 		}
-
 	}
+
 	attempts := 0
 	eventChan := make(chan ProviderEvent)
 	go func() {
 		for {
 			attempts++
-			anthropicStream := a.client.Messages.NewStreaming(
-				ctx,
-				preparedMessages,
-			)
-			accumulatedMessage := anthropic.Message{}
-
-			currentToolCallID := ""
-			for anthropicStream.Next() {
-				event := anthropicStream.Current()
-				err := accumulatedMessage.Accumulate(event)
-				if err != nil {
-					logging.Warn("Error accumulating message", "error", err)
-					continue
-				}
-
-				switch event := event.AsAny().(type) {
-				case anthropic.ContentBlockStartEvent:
-					if event.ContentBlock.Type == "text" {
-						eventChan <- ProviderEvent{Type: EventContentStart}
-					} else if event.ContentBlock.Type == "tool_use" {
-						currentToolCallID = event.ContentBlock.ID
-						eventChan <- ProviderEvent{
-							Type: EventToolUseStart,
-							ToolCall: &message.ToolCall{
-								ID:       event.ContentBlock.ID,
-								Name:     event.ContentBlock.Name,
-								Finished: false,
-							},
-						}
-					}
-
-				case anthropic.ContentBlockDeltaEvent:
-					if event.Delta.Type == "thinking_delta" && event.Delta.Thinking != "" {
-						eventChan <- ProviderEvent{
-							Type:     EventThinkingDelta,
-							Thinking: event.Delta.Thinking,
-						}
-					} else if event.Delta.Type == "text_delta" && event.Delta.Text != "" {
-						eventChan <- ProviderEvent{
-							Type:    EventContentDelta,
-							Content: event.Delta.Text,
-						}
-					} else if event.Delta.Type == "input_json_delta" {
-						if currentToolCallID != "" {
-							eventChan <- ProviderEvent{
-								Type: EventToolUseDelta,
-								ToolCall: &message.ToolCall{
-									ID:       currentToolCallID,
-									Finished: false,
-									Input:    event.Delta.JSON.PartialJSON.Raw(),
-								},
-							}
-						}
-					}
-				case anthropic.ContentBlockStopEvent:
-					if currentToolCallID != "" {
-						eventChan <- ProviderEvent{
-							Type: EventToolUseStop,
-							ToolCall: &message.ToolCall{
-								ID: currentToolCallID,
-							},
-						}
-						currentToolCallID = ""
-					} else {
-						eventChan <- ProviderEvent{Type: EventContentStop}
-					}
-
-				case anthropic.MessageStopEvent:
-					content := ""
-					for _, block := range accumulatedMessage.Content {
-						if text, ok := block.AsAny().(anthropic.TextBlock); ok {
-							content += text.Text
-						}
-					}
-
-					eventChan <- ProviderEvent{
-						Type: EventComplete,
-						Response: &ProviderResponse{
-							Content:      content,
-							ToolCalls:    a.toolCalls(accumulatedMessage),
-							Usage:        a.usage(accumulatedMessage),
-							FinishReason: a.finishReason(string(accumulatedMessage.StopReason)),
-						},
-					}
-				}
-			}
-
-			err := anthropicStream.Err()
-			if err == nil || errors.Is(err, io.EOF) {
-				close(eventChan)
-				return
-			}
-			// If there is an error we are going to see if we can retry the call
-			retry, after, retryErr := a.shouldRetry(attempts, err)
-			if retryErr != nil {
-				eventChan <- ProviderEvent{Type: EventError, Error: retryErr}
-				close(eventChan)
-				return
-			}
-			if retry {
-				logging.WarnPersist(fmt.Sprintf("Retrying due to rate limit... attempt %d of %d", attempts, maxRetries), logging.PersistTimeArg, time.Millisecond*time.Duration(after+100))
-				select {
-				case <-ctx.Done():
-					// context cancelled
-					if ctx.Err() != nil {
-						eventChan <- ProviderEvent{Type: EventError, Error: ctx.Err()}
-					}
+			resp, err := a.do(ctx, preparedMessages)
+			if err != nil {
+				retry, after, retryErr := a.shouldRetry(attempts, err)
+				if retryErr != nil {
+					eventChan <- ProviderEvent{Type: EventError, Error: retryErr}
 					close(eventChan)
 					return
-				case <-time.After(time.Duration(after) * time.Millisecond):
-					continue
 				}
+				if retry {
+					logging.WarnPersist(fmt.Sprintf("Retrying due to rate limit... attempt %d of %d", attempts, maxRetries), logging.PersistTimeArg, time.Millisecond*time.Duration(after+100))
+					select {
+					case <-ctx.Done():
+						eventChan <- ProviderEvent{Type: EventError, Error: ctx.Err()}
+						close(eventChan)
+						return
+					case <-time.After(time.Duration(after) * time.Millisecond):
+						continue
+					}
+				}
+				if ctx.Err() != nil {
+					eventChan <- ProviderEvent{Type: EventError, Error: ctx.Err()}
+				} else {
+					eventChan <- ProviderEvent{Type: EventError, Error: err}
+				}
+				close(eventChan)
+				return
 			}
+
+			a.consumeStream(resp, eventChan)
+
 			if ctx.Err() != nil {
 				eventChan <- ProviderEvent{Type: EventError, Error: ctx.Err()}
 			}
-
 			close(eventChan)
 			return
 		}
@@ -389,13 +536,146 @@ func (a *anthropicClient) stream(ctx context.Context, messages []message.Message
 	return eventChan
 }
 
+// consumeStream reads the server sent events of a streaming response and
+// translates them into provider events.
+func (a *anthropicClient) consumeStream(resp *http.Response, eventChan chan<- ProviderEvent) {
+	defer resp.Body.Close()
+
+	var (
+		content       strings.Builder
+		toolCalls     []message.ToolCall
+		currentToolID string
+		usage         anthropicUsage
+		stopReason    string
+	)
+
+	scanner := bufio.NewScanner(resp.Body)
+	scanner.Buffer(make([]byte, 0, 64*1024), 8*1024*1024)
+
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || !strings.HasPrefix(line, "data:") {
+			continue
+		}
+		payload := strings.TrimSpace(strings.TrimPrefix(line, "data:"))
+		if payload == "" || payload == "[DONE]" {
+			continue
+		}
+
+		var event anthropicStreamEvent
+		if err := json.Unmarshal([]byte(payload), &event); err != nil {
+			logging.Warn("Failed to decode stream event", "error", err)
+			continue
+		}
+
+		switch event.Type {
+		case "content_block_start":
+			if event.ContentBlock == nil {
+				continue
+			}
+			if event.ContentBlock.Type == "text" {
+				eventChan <- ProviderEvent{Type: EventContentStart}
+			} else if event.ContentBlock.Type == "tool_use" {
+				currentToolID = event.ContentBlock.ID
+				eventChan <- ProviderEvent{
+					Type: EventToolUseStart,
+					ToolCall: &message.ToolCall{
+						ID:       event.ContentBlock.ID,
+						Name:     event.ContentBlock.Name,
+						Finished: false,
+					},
+				}
+			}
+		case "content_block_delta":
+			if event.Delta == nil {
+				continue
+			}
+			switch event.Delta.Type {
+			case "thinking_delta":
+				if event.Delta.Thinking != "" {
+					eventChan <- ProviderEvent{
+						Type:     EventThinkingDelta,
+						Thinking: event.Delta.Thinking,
+					}
+				}
+			case "text_delta":
+				if event.Delta.Text != "" {
+					content.WriteString(event.Delta.Text)
+					eventChan <- ProviderEvent{
+						Type:    EventContentDelta,
+						Content: event.Delta.Text,
+					}
+				}
+			case "input_json_delta":
+				if currentToolID != "" {
+					eventChan <- ProviderEvent{
+						Type: EventToolUseDelta,
+						ToolCall: &message.ToolCall{
+							ID:       currentToolID,
+							Finished: false,
+							Input:    event.Delta.PartialJSON,
+						},
+					}
+				}
+			}
+		case "content_block_stop":
+			if currentToolID != "" {
+				eventChan <- ProviderEvent{
+					Type: EventToolUseStop,
+					ToolCall: &message.ToolCall{
+						ID: currentToolID,
+					},
+				}
+				currentToolID = ""
+			} else {
+				eventChan <- ProviderEvent{Type: EventContentStop}
+			}
+		case "message_delta":
+			if event.Usage != nil {
+				usage = *event.Usage
+			}
+			if event.Delta != nil && event.Delta.StopReason != "" {
+				stopReason = event.Delta.StopReason
+			}
+		case "message_stop":
+			if stopReason == "" {
+				stopReason = event.StopReason
+			}
+			eventChan <- ProviderEvent{
+				Type: EventComplete,
+				Response: &ProviderResponse{
+					Content:      content.String(),
+					ToolCalls:    toolCalls,
+					Usage:        a.usageFrom(usage),
+					FinishReason: a.finishReason(stopReason),
+				},
+			}
+		case "error":
+			if event.Error != nil {
+				eventChan <- ProviderEvent{
+					Type: EventError,
+					Error: &anthropicAPIError{
+						StatusCode: resp.StatusCode,
+						Type:       event.Error.Type,
+						Message:    event.Error.Message,
+					},
+				}
+			}
+		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		eventChan <- ProviderEvent{Type: EventError, Error: err}
+	}
+}
+
 func (a *anthropicClient) shouldRetry(attempts int, err error) (bool, int64, error) {
-	var apierr *anthropic.Error
-	if !errors.As(err, &apierr) {
+	var apiErr *anthropicAPIError
+	if !errors.As(err, &apiErr) {
 		return false, 0, err
 	}
 
-	if apierr.StatusCode != 429 && apierr.StatusCode != 529 {
+	if apiErr.StatusCode != 429 && apiErr.StatusCode != 529 {
 		return false, 0, err
 	}
 
@@ -403,52 +683,45 @@ func (a *anthropicClient) shouldRetry(attempts int, err error) (bool, int64, err
 		return false, 0, fmt.Errorf("maximum retry attempts reached for rate limit: %d retries", maxRetries)
 	}
 
-	retryMs := 0
-	retryAfterValues := apierr.Response.Header.Values("Retry-After")
-
-	backoffMs := 2000 * (1 << (attempts - 1))
-	jitterMs := int(float64(backoffMs) * 0.2)
-	retryMs = backoffMs + jitterMs
-	if len(retryAfterValues) > 0 {
-		if _, err := fmt.Sscanf(retryAfterValues[0], "%d", &retryMs); err == nil {
-			retryMs = retryMs * 1000
-		}
-	}
+	retryMs := 2000 * (1 << (attempts - 1))
+	jitterMs := int(float64(retryMs) * 0.2)
+	retryMs = retryMs + jitterMs
 	return true, int64(retryMs), nil
 }
 
-func (a *anthropicClient) toolCalls(msg anthropic.Message) []message.ToolCall {
+func (a *anthropicClient) toolCalls(msg anthropicResponse) []message.ToolCall {
 	var toolCalls []message.ToolCall
 
 	for _, block := range msg.Content {
-		switch variant := block.AsAny().(type) {
-		case anthropic.ToolUseBlock:
-			toolCall := message.ToolCall{
-				ID:       variant.ID,
-				Name:     variant.Name,
-				Input:    string(variant.Input),
-				Type:     string(variant.Type),
-				Finished: true,
-			}
-			toolCalls = append(toolCalls, toolCall)
+		if block.Type != "tool_use" {
+			continue
 		}
+		input := "{}"
+		if len(block.Input) > 0 {
+			input = string(block.Input)
+		}
+		toolCalls = append(toolCalls, message.ToolCall{
+			ID:       block.ID,
+			Name:     block.Name,
+			Input:    input,
+			Type:     "tool_use",
+			Finished: true,
+		})
 	}
 
 	return toolCalls
 }
 
-func (a *anthropicClient) usage(msg anthropic.Message) TokenUsage {
-	return TokenUsage{
-		InputTokens:         msg.Usage.InputTokens,
-		OutputTokens:        msg.Usage.OutputTokens,
-		CacheCreationTokens: msg.Usage.CacheCreationInputTokens,
-		CacheReadTokens:     msg.Usage.CacheReadInputTokens,
-	}
+func (a *anthropicClient) usage(msg anthropicResponse) TokenUsage {
+	return a.usageFrom(msg.Usage)
 }
 
-func WithAnthropicBedrock(useBedrock bool) AnthropicOption {
-	return func(options *anthropicOptions) {
-		options.useBedrock = useBedrock
+func (a *anthropicClient) usageFrom(usage anthropicUsage) TokenUsage {
+	return TokenUsage{
+		InputTokens:         usage.InputTokens,
+		OutputTokens:        usage.OutputTokens,
+		CacheCreationTokens: usage.CacheCreationInputTokens,
+		CacheReadTokens:     usage.CacheReadInputTokens,
 	}
 }
 
@@ -458,12 +731,22 @@ func WithAnthropicDisableCache() AnthropicOption {
 	}
 }
 
-func DefaultShouldThinkFn(s string) bool {
-	return strings.Contains(strings.ToLower(s), "think")
-}
-
 func WithAnthropicShouldThinkFn(fn func(string) bool) AnthropicOption {
 	return func(options *anthropicOptions) {
 		options.shouldThink = fn
 	}
+}
+
+// WithAnthropicBaseURL points the client at a different endpoint, for example
+// a proxy or a local test server.
+func WithAnthropicBaseURL(baseURL string) AnthropicOption {
+	return func(options *anthropicOptions) {
+		options.baseURL = baseURL
+	}
+}
+
+// anthropicBaseURLFromEnv returns a custom endpoint configured through the
+// environment, if any.
+func anthropicBaseURLFromEnv() string {
+	return strings.TrimSpace(os.Getenv("ANTHROPIC_BASE_URL"))
 }

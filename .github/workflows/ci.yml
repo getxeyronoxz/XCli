@@ -34,3 +34,9 @@ jobs:
       - run: go build ./...
 
       - run: go test ./...
+
+      - name: Build for Windows
+        run: go build -o /tmp/xcli-windows.exe .
+        env:
+          GOOS: windows
+          GOARCH: amd64

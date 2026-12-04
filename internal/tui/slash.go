@@ -117,16 +117,15 @@ func (a *appModel) slashModel(args string) (tea.Model, tea.Cmd) {
 	if foundID == "" {
 		return a, util.ReportWarn("Model not found: " + args)
 	}
-	if _, err := a.app.CoderAgent.Update(config.AgentCoder, foundID); err != nil {
+	if _, err := a.app.Agent.Update(foundID); err != nil {
 		return a, util.ReportError(err)
 	}
 	return a, util.ReportInfo("Model changed to " + foundName)
 }
 
 func (a *appModel) slashEffort(args string) (tea.Model, tea.Cmd) {
-	agentCfg := config.Get().Agents[config.AgentCoder]
 	if args == "" {
-		effort := agentCfg.ReasoningEffort
+		effort := config.Get().ReasoningEffort
 		if effort == "" {
 			effort = "off"
 		}
@@ -139,7 +138,7 @@ func (a *appModel) slashEffort(args string) (tea.Model, tea.Cmd) {
 	if effort != "" && effort != "low" && effort != "medium" && effort != "high" {
 		return a, util.ReportWarn("Effort must be off, low, medium or high")
 	}
-	if err := a.app.CoderAgent.SetReasoningEffort(config.AgentCoder, effort); err != nil {
+	if err := a.app.Agent.SetReasoningEffort(effort); err != nil {
 		return a, util.ReportError(err)
 	}
 	label := effort
@@ -151,8 +150,8 @@ func (a *appModel) slashEffort(args string) (tea.Model, tea.Cmd) {
 
 func (a *appModel) slashStatus() (tea.Model, tea.Cmd) {
 	cfg := config.Get()
-	model := a.app.CoderAgent.Model()
-	effort := cfg.Agents[config.AgentCoder].ReasoningEffort
+	model := a.app.Agent.Model()
+	effort := cfg.ReasoningEffort
 	if effort == "" {
 		effort = "off"
 	}

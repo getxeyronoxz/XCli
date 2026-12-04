@@ -281,10 +281,7 @@ func (m *modelDialogCmp) setupModels() {
 }
 
 func GetSelectedModel(cfg *config.Config) models.Model {
-
-	agentCfg := cfg.Agents[config.AgentCoder]
-	selectedModelId := agentCfg.Model
-	return models.SupportedModels[selectedModelId]
+	return models.SupportedModels[models.ModelID(cfg.Model)]
 }
 
 func getEnabledProviders(cfg *config.Config) []models.ModelProvider {
@@ -324,8 +321,7 @@ func findProviderIndex(providers []models.ModelProvider, provider models.ModelPr
 
 func (m *modelDialogCmp) setupModelsForProvider(provider models.ModelProvider) {
 	cfg := config.Get()
-	agentCfg := cfg.Agents[config.AgentCoder]
-	selectedModelId := agentCfg.Model
+	selectedModelId := models.ModelID(cfg.Model)
 
 	m.provider = provider
 	m.models = getModelsForProvider(provider)

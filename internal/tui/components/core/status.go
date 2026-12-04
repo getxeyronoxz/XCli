@@ -121,9 +121,8 @@ func renderStatusline(sessionID string) string {
 	if cfg == nil || !cfg.Statusline.Enabled || cfg.Statusline.Format == "" {
 		return ""
 	}
-	agentCfg := cfg.Agents[config.AgentCoder]
-	modelName := models.SupportedModels[agentCfg.Model].Name
-	effort := agentCfg.ReasoningEffort
+	modelName := models.SupportedModels[models.ModelID(cfg.Model)].Name
+	effort := cfg.ReasoningEffort
 	if effort == "" {
 		effort = "off"
 	}
@@ -142,7 +141,7 @@ func renderStatusline(sessionID string) string {
 
 func (m statusCmp) View() string {
 	t := theme.CurrentTheme()
-	modelID := config.Get().Agents[config.AgentCoder].Model
+	modelID := models.ModelID(config.Get().Model)
 	model := models.SupportedModels[modelID]
 
 	// Initialize the help widget
@@ -295,11 +294,10 @@ func (m statusCmp) model() string {
 
 	cfg := config.Get()
 
-	coder, ok := cfg.Agents[config.AgentCoder]
+	model, ok := models.SupportedModels[models.ModelID(cfg.Model)]
 	if !ok {
 		return "Unknown"
 	}
-	model := models.SupportedModels[coder.Model]
 
 	return styles.Padded().
 		Background(t.Secondary()).

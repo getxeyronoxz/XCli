@@ -4,13 +4,14 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - "*"
+      - "v*"
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
-  packages: write
 
 jobs:
   goreleaser:
@@ -32,9 +33,9 @@ jobs:
       - uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
-          version: latest
+          version: "~> v2"
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HOMEBREW_GITHUB_TOKEN: ${{ secrets.HOMEBREW_GITHUB_TOKEN }}
+          # AUR publishing is skipped when no key is configured.
           AUR_KEY: ${{ secrets.AUR_KEY }}

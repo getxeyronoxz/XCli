@@ -66,7 +66,6 @@ type providerClientOptions struct {
 
 	anthropicOptions []AnthropicOption
 	openaiOptions    []OpenAIOption
-	geminiOptions    []GeminiOption
 }
 
 type ProviderClientOption func(*providerClientOptions)
@@ -98,9 +97,15 @@ func NewProvider(providerName models.ModelProvider, opts ...ProviderClientOption
 			client:  newOpenAIClient(clientOptions),
 		}, nil
 	case models.ProviderGemini:
-		return &baseProvider[GeminiClient]{
+		// Gemini is served through Google's OpenAI-compatible endpoint, so the
+		// native google.golang.org/genai SDK (and its cloud.google.com/grpc
+		// dependency tree) is not needed.
+		clientOptions.openaiOptions = append(clientOptions.openaiOptions,
+			WithOpenAIBaseURL("https://generativelanguage.googleapis.com/v1beta/openai"),
+		)
+		return &baseProvider[OpenAIClient]{
 			options: clientOptions,
-			client:  newGeminiClient(clientOptions),
+			client:  newOpenAIClient(clientOptions),
 		}, nil
 	case models.ProviderGROQ:
 		clientOptions.openaiOptions = append(clientOptions.openaiOptions,
@@ -230,11 +235,5 @@ func WithAnthropicOptions(anthropicOptions ...AnthropicOption) ProviderClientOpt
 func WithOpenAIOptions(openaiOptions ...OpenAIOption) ProviderClientOption {
 	return func(options *providerClientOptions) {
 		options.openaiOptions = openaiOptions
-	}
-}
-
-func WithGeminiOptions(geminiOptions ...GeminiOption) ProviderClientOption {
-	return func(options *providerClientOptions) {
-		options.geminiOptions = geminiOptions
 	}
 }

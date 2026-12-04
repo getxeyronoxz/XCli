@@ -244,7 +244,7 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
 	case loopTickMsg:
-		if a.loopPrompt != "" && !a.app.CoderAgent.IsBusy() {
+		if a.loopPrompt != "" && !a.app.Agent.IsBusy() {
 			return a, tea.Batch(
 				util.CmdHandler(chat.SendMsg{Text: a.loopPrompt}),
 				tea.Tick(a.loopInterval, func(time.Time) tea.Msg { return loopTickMsg{} }),
@@ -388,7 +388,7 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// Start the summarization process
 		return a, func() tea.Msg {
 			ctx := context.Background()
-			a.app.CoderAgent.Summarize(ctx, a.selectedSession.ID)
+			a.app.Agent.Summarize(ctx, a.selectedSession.ID)
 			return nil
 		}
 
@@ -418,7 +418,7 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				a.goalCheckPending = false
 			}
-			model := a.app.CoderAgent.Model()
+			model := a.app.Agent.Model()
 			contextWindow := model.ContextWindow
 			tokens := a.selectedSession.CompletionTokens + a.selectedSession.PromptTokens
 			if (tokens >= int64(float64(contextWindow)*0.95)) && config.Get().AutoCompact {
@@ -444,7 +444,7 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case dialog.ModelSelectedMsg:
 		a.showModelDialog = false
 
-		model, err := a.app.CoderAgent.Update(config.AgentCoder, msg.Model.ID)
+		model, err := a.app.Agent.Update(msg.Model.ID)
 		if err != nil {
 			return a, util.ReportError(err)
 		}
@@ -608,8 +608,8 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, nil
 		case key.Matches(msg, keys.Thinking):
 			if a.currentPage == page.ChatPage && !a.showQuit && !a.showPermissions && !a.showSessionDialog && !a.showCommandDialog && !a.showModelDialog && !a.showThemeDialog {
-				effort := config.CycleReasoningEffort(config.AgentCoder)
-				if err := a.app.CoderAgent.SetReasoningEffort(config.AgentCoder, effort); err != nil {
+				effort := config.CycleReasoningEffort()
+				if err := a.app.Agent.SetReasoningEffort(effort); err != nil {
 					return a, util.ReportError(err)
 				}
 				label := effort
@@ -667,7 +667,7 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.showHelp = !a.showHelp
 			return a, nil
 		case key.Matches(msg, helpEsc):
-			if a.app.CoderAgent.IsBusy() {
+			if a.app.Agent.IsBusy() {
 				if a.showQuit {
 					return a, nil
 				}
@@ -787,7 +787,7 @@ func (a *appModel) findCommand(id string) (dialog.Command, bool) {
 }
 
 func (a *appModel) moveToPage(pageID page.PageID) tea.Cmd {
-	if a.app.CoderAgent.IsBusy() {
+	if a.app.Agent.IsBusy() {
 		// For now we don't move to any page if the agent is busy
 		return util.ReportWarn("Agent is busy, please wait...")
 	}
@@ -884,7 +884,7 @@ func (a appModel) View() string {
 		if a.currentPage == page.LogsPage {
 			bindings = append(bindings, logsKeyReturnKey)
 		}
-		if !a.app.CoderAgent.IsBusy() {
+		if !a.app.Agent.IsBusy() {
 			bindings = append(bindings, helpEsc)
 		}
 		a.help.SetBindings(bindings)

@@ -12,30 +12,27 @@ import (
 	"github.com/getxeyronoxz/xcli/internal/logging"
 )
 
-func GetAgentPrompt(agentName config.AgentName, provider models.ModelProvider) string {
-	basePrompt := ""
-	switch agentName {
-	case config.AgentCoder:
-		basePrompt = CoderPrompt(provider)
-	case config.AgentTitle:
-		basePrompt = TitlePrompt(provider)
-	case config.AgentTask:
-		basePrompt = TaskPrompt(provider)
-	case config.AgentSummarizer:
-		basePrompt = SummarizerPrompt(provider)
-	default:
-		basePrompt = "You are a helpful assistant"
-	}
+// GetCoderPrompt returns the system prompt of the single build agent.
+func GetCoderPrompt(provider models.ModelProvider) string {
+	basePrompt := CoderPrompt(provider)
 
-	if agentName == config.AgentCoder || agentName == config.AgentTask {
-		// Add context from project-specific instruction files if they exist
-		contextContent := getContextFromPaths()
-		logging.Debug("Context content", "Context", contextContent)
-		if contextContent != "" {
-			return fmt.Sprintf("%s\n\n# Project-Specific Context\n Make sure to follow the instructions in the context below\n%s", basePrompt, contextContent)
-		}
+	// Add context from project-specific instruction files if they exist
+	contextContent := getContextFromPaths()
+	logging.Debug("Context content", "Context", contextContent)
+	if contextContent != "" {
+		return fmt.Sprintf("%s\n\n# Project-Specific Context\n Make sure to follow the instructions in the context below\n%s", basePrompt, contextContent)
 	}
 	return basePrompt
+}
+
+// GetTitlePrompt returns the system prompt used to generate session titles.
+func GetTitlePrompt(provider models.ModelProvider) string {
+	return TitlePrompt(provider)
+}
+
+// GetSummarizerPrompt returns the system prompt used to compact a session.
+func GetSummarizerPrompt(provider models.ModelProvider) string {
+	return SummarizerPrompt(provider)
 }
 
 var (

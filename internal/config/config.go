@@ -35,22 +35,6 @@ type MCPServer struct {
 	OAuth   *MCPOAuth         `json:"oauth,omitempty"`
 }
 
-type AgentName string
-
-const (
-	AgentCoder      AgentName = "coder"
-	AgentSummarizer AgentName = "summarizer"
-	AgentTask       AgentName = "task"
-	AgentTitle      AgentName = "title"
-)
-
-// Agent defines configuration for different LLM models and their token limits.
-type Agent struct {
-	Model           models.ModelID `json:"model"`
-	MaxTokens       int64          `json:"maxTokens"`
-	ReasoningEffort string         `json:"reasoningEffort"` // For openai models low,medium,heigh
-}
-
 // Provider defines configuration for an LLM provider.
 type Provider struct {
 	APIKey   string `json:"apiKey"`
@@ -118,7 +102,6 @@ type Config struct {
 	Providers       map[models.ModelProvider]Provider `json:"providers,omitempty"`
 	CustomProviders map[string]CustomProvider         `json:"customProviders,omitempty"`
 	LSP             map[string]LSPConfig              `json:"lsp,omitempty"`
-	Agents          map[AgentName]Agent               `json:"agents,omitempty"`
 	Debug           bool                              `json:"debug,omitempty"`
 	DebugLSP        bool                              `json:"debugLSP,omitempty"`
 	ContextPaths    []string                          `json:"contextPaths,omitempty"`
@@ -127,7 +110,8 @@ type Config struct {
 	AutoCompact     bool                              `json:"autoCompact,omitempty"`
 	Env             map[string]string                 `json:"env,omitempty"`
 	Model           string                            `json:"model,omitempty"`
-	DefaultAgent    string                            `json:"defaultAgent,omitempty"`
+	MaxTokens       int64                             `json:"maxTokens,omitempty"`
+	ReasoningEffort string                            `json:"reasoningEffort,omitempty"`
 	Formatter       FormatterConfig                   `json:"formatter,omitempty"`
 	OutputStyle     string                            `json:"outputStyle,omitempty"`
 	Statusline      StatuslineConfig                  `json:"statusline,omitempty"`
@@ -244,15 +228,6 @@ func Load(workingDir string, debug bool) (*Config, error) {
 		return cfg, fmt.Errorf("config validation failed: %w", err)
 	}
 
-	if cfg.Agents == nil {
-		cfg.Agents = make(map[AgentName]Agent)
-	}
-
-	// Override the max tokens for title agent
-	cfg.Agents[AgentTitle] = Agent{
-		Model:     cfg.Agents[AgentTitle].Model,
-		MaxTokens: 80,
-	}
 	return cfg, nil
 }
 
@@ -265,22 +240,18 @@ func applyEnv() {
 	}
 }
 
-// applyUserDefaults applies top-level model and agent defaults from config.
+// applyUserDefaults applies top-level model defaults from config.
 func applyUserDefaults() {
 	if cfg == nil {
 		return
 	}
-	if cfg.Model != "" && !viper.InConfig("agents.coder.model") {
-		if coder, ok := cfg.Agents[AgentCoder]; ok {
-			coder.Model = models.ModelID(cfg.Model)
-			if modelInfo, exists := models.SupportedModels[coder.Model]; exists && modelInfo.DefaultMaxTokens > 0 {
-				coder.MaxTokens = modelInfo.DefaultMaxTokens
+	if cfg.Model != "" && !viper.InConfig("model") {
+		if modelInfo, exists := models.SupportedModels[models.ModelID(cfg.Model)]; exists {
+			cfg.Model = string(modelInfo.ID)
+			if modelInfo.DefaultMaxTokens > 0 && cfg.MaxTokens <= 0 {
+				cfg.MaxTokens = modelInfo.DefaultMaxTokens
 			}
-			cfg.Agents[AgentCoder] = coder
 		}
-	}
-	if cfg.DefaultAgent == "" {
-		cfg.DefaultAgent = string(AgentCoder)
 	}
 }
 
@@ -321,13 +292,9 @@ func setDefaults(debug bool) {
 	viper.SetDefault("tui.theme", "xcli")
 	viper.SetDefault("autoCompact", true)
 
-	// Set default shell from environment or fallback to /bin/bash
-	shellPath := os.Getenv("SHELL")
-	if shellPath == "" {
-		shellPath = "/bin/bash"
-	}
-	viper.SetDefault("shell.path", shellPath)
-	viper.SetDefault("shell.args", []string{"-l"})
+	// Set default shell from environment or fallback to the platform shell
+	viper.SetDefault("shell.path", defaultShellPath())
+	viper.SetDefault("shell.args", defaultShellArgs())
 
 	if debug {
 		viper.SetDefault("debug", true)
@@ -367,7 +334,7 @@ func setProviderDefaults() {
 	if apiKey := os.Getenv("CLINE_API_KEY"); apiKey != "" {
 		viper.SetDefault("providers.cline.apiKey", apiKey)
 	}
-	// Use this order to set the default models
+	// Use this order to set the default model
 	// 1. Anthropic
 	// 2. OpenAI
 	// 3. Google Gemini
@@ -379,73 +346,49 @@ func setProviderDefaults() {
 
 	// Anthropic configuration
 	if key := viper.GetString("providers.anthropic.apiKey"); strings.TrimSpace(key) != "" {
-		viper.SetDefault("agents.coder.model", models.Claude4Sonnet)
-		viper.SetDefault("agents.summarizer.model", models.Claude4Sonnet)
-		viper.SetDefault("agents.task.model", models.Claude4Sonnet)
-		viper.SetDefault("agents.title.model", models.Claude4Sonnet)
+		viper.SetDefault("model", models.Claude4Sonnet)
 		return
 	}
 
 	// OpenAI configuration
 	if key := viper.GetString("providers.openai.apiKey"); strings.TrimSpace(key) != "" {
-		viper.SetDefault("agents.coder.model", models.GPT41)
-		viper.SetDefault("agents.summarizer.model", models.GPT41)
-		viper.SetDefault("agents.task.model", models.GPT41Mini)
-		viper.SetDefault("agents.title.model", models.GPT41Mini)
+		viper.SetDefault("model", models.GPT41)
 		return
 	}
 
 	// Google Gemini configuration
 	if key := viper.GetString("providers.gemini.apiKey"); strings.TrimSpace(key) != "" {
-		viper.SetDefault("agents.coder.model", models.Gemini25)
-		viper.SetDefault("agents.summarizer.model", models.Gemini25)
-		viper.SetDefault("agents.task.model", models.Gemini25Flash)
-		viper.SetDefault("agents.title.model", models.Gemini25Flash)
+		viper.SetDefault("model", models.Gemini25)
 		return
 	}
 
 	// Groq configuration
 	if key := viper.GetString("providers.groq.apiKey"); strings.TrimSpace(key) != "" {
-		viper.SetDefault("agents.coder.model", models.QWENQwq)
-		viper.SetDefault("agents.summarizer.model", models.QWENQwq)
-		viper.SetDefault("agents.task.model", models.QWENQwq)
-		viper.SetDefault("agents.title.model", models.QWENQwq)
+		viper.SetDefault("model", models.QWENQwq)
 		return
 	}
 
 	// OpenRouter configuration
 	if key := viper.GetString("providers.openrouter.apiKey"); strings.TrimSpace(key) != "" {
-		viper.SetDefault("agents.coder.model", models.OpenRouterClaude37Sonnet)
-		viper.SetDefault("agents.summarizer.model", models.OpenRouterClaude37Sonnet)
-		viper.SetDefault("agents.task.model", models.OpenRouterClaude37Sonnet)
-		viper.SetDefault("agents.title.model", models.OpenRouterClaude35Haiku)
+		viper.SetDefault("model", models.OpenRouterClaude37Sonnet)
 		return
 	}
 
 	// NVIDIA configuration
 	if key := viper.GetString("providers.nvidia.apiKey"); strings.TrimSpace(key) != "" {
-		viper.SetDefault("agents.coder.model", models.NvidiaQwen3Coder)
-		viper.SetDefault("agents.summarizer.model", models.NvidiaLlama33)
-		viper.SetDefault("agents.task.model", models.NvidiaLlama33)
-		viper.SetDefault("agents.title.model", models.NvidiaLlama33)
+		viper.SetDefault("model", models.NvidiaNemotronUltra)
 		return
 	}
 
 	// Kilo configuration
 	if key := viper.GetString("providers.kilo.apiKey"); strings.TrimSpace(key) != "" {
-		viper.SetDefault("agents.coder.model", models.KiloClaudeSonnet45)
-		viper.SetDefault("agents.summarizer.model", models.KiloClaudeSonnet45)
-		viper.SetDefault("agents.task.model", models.KiloClaudeSonnet45)
-		viper.SetDefault("agents.title.model", models.KiloDeepSeekV32)
+		viper.SetDefault("model", models.KiloClaudeSonnet45)
 		return
 	}
 
 	// Cline configuration
 	if key := viper.GetString("providers.cline.apiKey"); strings.TrimSpace(key) != "" {
-		viper.SetDefault("agents.coder.model", models.ClineClaudeSonnet46)
-		viper.SetDefault("agents.summarizer.model", models.ClineClaudeSonnet46)
-		viper.SetDefault("agents.task.model", models.ClineClaudeSonnet46)
-		viper.SetDefault("agents.title.model", models.ClineMiniMaxM25)
+		viper.SetDefault("model", models.ClineClaudeSonnet46)
 		return
 	}
 }
@@ -488,25 +431,36 @@ func applyDefaultValues() {
 	}
 }
 
-// It validates model IDs and providers, ensuring they are supported.
-func validateAgent(cfg *Config, name AgentName, agent Agent) error {
+// validateModel checks the configured model and its provider, applying defaults
+// where needed. There is a single agent, so the model is configured at the top
+// level of the config file.
+func validateModel(cfg *Config) error {
+	modelID := models.ModelID(cfg.Model)
+	if modelID == "" {
+		if !setDefaultModel(cfg) {
+			// No provider is configured yet. This is not a config error: the
+			// user may set a key later or use the model picker.
+			logging.Warn("no provider configured, set an API key or a model in the config")
+			return nil
+		}
+		logging.Info("set default model", "model", cfg.Model)
+		modelID = models.ModelID(cfg.Model)
+	}
+
 	// Check if model exists
-	// TODO:	If a copilot model is specified, but model is not found,
-	// 		 	it might be new model. The https://api.githubcopilot.com/models
-	// 		 	endpoint should be queried to validate if the model is supported.
-	model, modelExists := models.SupportedModels[agent.Model]
+	model, modelExists := models.SupportedModels[modelID]
 	if !modelExists {
 		logging.Warn("unsupported model configured, reverting to default",
-			"agent", name,
-			"configured_model", agent.Model)
+			"configured_model", modelID)
 
-		// Set default model based on available providers
-		if setDefaultModelForAgent(name) {
-			logging.Info("set default model for agent", "agent", name, "model", cfg.Agents[name].Model)
-		} else {
-			return fmt.Errorf("no valid provider available for agent %s", name)
+		if !setDefaultModel(cfg) {
+			return fmt.Errorf("no valid provider available")
 		}
-		return nil
+		logging.Info("set default model", "model", cfg.Model)
+		model, modelExists = models.SupportedModels[models.ModelID(cfg.Model)]
+		if !modelExists {
+			return fmt.Errorf("no valid provider available")
+		}
 	}
 
 	// Check if provider for the model is configured
@@ -518,105 +472,76 @@ func validateAgent(cfg *Config, name AgentName, agent Agent) error {
 		apiKey := getProviderAPIKey(provider)
 		if apiKey == "" {
 			logging.Warn("provider not configured for model, reverting to default",
-				"agent", name,
-				"model", agent.Model,
+				"model", modelID,
 				"provider", provider)
 
-			// Set default model based on available providers
-			if setDefaultModelForAgent(name) {
-				logging.Info("set default model for agent", "agent", name, "model", cfg.Agents[name].Model)
-			} else {
-				return fmt.Errorf("no valid provider available for agent %s", name)
+			if !setDefaultModel(cfg) {
+				return fmt.Errorf("no valid provider available")
 			}
-		} else {
-			// Add provider with API key from environment
-			cfg.Providers[provider] = Provider{
-				APIKey: apiKey,
-			}
-			logging.Info("added provider from environment", "provider", provider)
+			logging.Info("set default model", "model", cfg.Model)
+			return nil
 		}
+		// Add provider with API key from environment
+		cfg.Providers[provider] = Provider{
+			APIKey: apiKey,
+		}
+		logging.Info("added provider from environment", "provider", provider)
 	} else if providerCfg.Disabled || providerCfg.APIKey == "" {
 		// Provider is disabled or has no API key
 		logging.Warn("provider is disabled or has no API key, reverting to default",
-			"agent", name,
-			"model", agent.Model,
+			"model", modelID,
 			"provider", provider)
 
-		// Set default model based on available providers
-		if setDefaultModelForAgent(name) {
-			logging.Info("set default model for agent", "agent", name, "model", cfg.Agents[name].Model)
-		} else {
-			return fmt.Errorf("no valid provider available for agent %s", name)
+		if !setDefaultModel(cfg) {
+			return fmt.Errorf("no valid provider available")
 		}
+		logging.Info("set default model", "model", cfg.Model)
+		return nil
 	}
 
 	// Validate max tokens
-	if agent.MaxTokens <= 0 {
+	if cfg.MaxTokens <= 0 {
 		logging.Warn("invalid max tokens, setting to default",
-			"agent", name,
-			"model", agent.Model,
-			"max_tokens", agent.MaxTokens)
+			"model", modelID,
+			"max_tokens", cfg.MaxTokens)
 
-		// Update the agent with default max tokens
-		updatedAgent := cfg.Agents[name]
 		if model.DefaultMaxTokens > 0 {
-			updatedAgent.MaxTokens = model.DefaultMaxTokens
+			cfg.MaxTokens = model.DefaultMaxTokens
 		} else {
-			updatedAgent.MaxTokens = MaxTokensFallbackDefault
+			cfg.MaxTokens = MaxTokensFallbackDefault
 		}
-		cfg.Agents[name] = updatedAgent
-	} else if model.ContextWindow > 0 && agent.MaxTokens > model.ContextWindow/2 {
+	} else if model.ContextWindow > 0 && cfg.MaxTokens > model.ContextWindow/2 {
 		// Ensure max tokens doesn't exceed half the context window (reasonable limit)
 		logging.Warn("max tokens exceeds half the context window, adjusting",
-			"agent", name,
-			"model", agent.Model,
-			"max_tokens", agent.MaxTokens,
+			"model", modelID,
+			"max_tokens", cfg.MaxTokens,
 			"context_window", model.ContextWindow)
 
-		// Update the agent with adjusted max tokens
-		updatedAgent := cfg.Agents[name]
-		updatedAgent.MaxTokens = model.ContextWindow / 2
-		cfg.Agents[name] = updatedAgent
+		cfg.MaxTokens = model.ContextWindow / 2
 	}
 
 	// Validate reasoning effort for models that support reasoning
-	if model.CanReason && provider == models.ProviderOpenAI || provider == models.ProviderLocal {
-		if agent.ReasoningEffort == "" {
+	if model.CanReason {
+		effort := strings.ToLower(cfg.ReasoningEffort)
+		if effort != "" && effort != "low" && effort != "medium" && effort != "high" {
+			logging.Warn("invalid reasoning effort, setting to medium",
+				"model", modelID,
+				"reasoning_effort", cfg.ReasoningEffort)
+			effort = "medium"
+		}
+		if effort == "" && (provider == models.ProviderOpenAI || provider == models.ProviderLocal) {
 			// Set default reasoning effort for models that support it
 			logging.Info("setting default reasoning effort for model that supports reasoning",
-				"agent", name,
-				"model", agent.Model)
-
-			// Update the agent with default reasoning effort
-			updatedAgent := cfg.Agents[name]
-			updatedAgent.ReasoningEffort = "medium"
-			cfg.Agents[name] = updatedAgent
-		} else {
-			// Check if reasoning effort is valid (low, medium, high)
-			effort := strings.ToLower(agent.ReasoningEffort)
-			if effort != "low" && effort != "medium" && effort != "high" {
-				logging.Warn("invalid reasoning effort, setting to medium",
-					"agent", name,
-					"model", agent.Model,
-					"reasoning_effort", agent.ReasoningEffort)
-
-				// Update the agent with valid reasoning effort
-				updatedAgent := cfg.Agents[name]
-				updatedAgent.ReasoningEffort = "medium"
-				cfg.Agents[name] = updatedAgent
-			}
+				"model", modelID)
+			effort = "medium"
 		}
-	} else if !model.CanReason && agent.ReasoningEffort != "" {
+		cfg.ReasoningEffort = effort
+	} else if cfg.ReasoningEffort != "" {
 		// Model doesn't support reasoning but reasoning effort is set
 		logging.Warn("model doesn't support reasoning but reasoning effort is set, ignoring",
-			"agent", name,
-			"model", agent.Model,
-			"reasoning_effort", agent.ReasoningEffort)
-
-		// Update the agent to remove reasoning effort
-		updatedAgent := cfg.Agents[name]
-		updatedAgent.ReasoningEffort = ""
-		cfg.Agents[name] = updatedAgent
+			"model", modelID,
+			"reasoning_effort", cfg.ReasoningEffort)
+		cfg.ReasoningEffort = ""
 	}
 
 	return nil
@@ -628,11 +553,9 @@ func Validate() error {
 		return fmt.Errorf("config not loaded")
 	}
 
-	// Validate agent models
-	for name, agent := range cfg.Agents {
-		if err := validateAgent(cfg, name, agent); err != nil {
-			return err
-		}
+	// Validate the configured model and its provider
+	if err := validateModel(cfg); err != nil {
+		return err
 	}
 
 	// Validate providers
@@ -680,149 +603,38 @@ func getProviderAPIKey(provider models.ModelProvider) string {
 	return ""
 }
 
-// setDefaultModelForAgent sets a default model for an agent based on available providers
-func setDefaultModelForAgent(agent AgentName) bool {
-	// Check providers in order of preference
-	if apiKey := os.Getenv("ANTHROPIC_API_KEY"); apiKey != "" {
-		maxTokens := int64(5000)
-		if agent == AgentTitle {
-			maxTokens = 80
-		}
-		cfg.Agents[agent] = Agent{
-			Model:     models.Claude37Sonnet,
-			MaxTokens: maxTokens,
-		}
-		return true
+// setDefaultModel picks a default model based on the providers that are
+// configured. There is a single agent, so one model is enough.
+func setDefaultModel(cfg *Config) bool {
+	type choice struct {
+		model     models.ModelID
+		maxTokens int64
+		effort    string
 	}
 
-	if apiKey := os.Getenv("OPENAI_API_KEY"); apiKey != "" {
-		var model models.ModelID
-		maxTokens := int64(5000)
-		reasoningEffort := ""
-
-		switch agent {
-		case AgentTitle:
-			model = models.GPT41Mini
-			maxTokens = 80
-		case AgentTask:
-			model = models.GPT41Mini
-		default:
-			model = models.GPT41
-		}
-
-		// Check if model supports reasoning
-		if modelInfo, ok := models.SupportedModels[model]; ok && modelInfo.CanReason {
-			reasoningEffort = "medium"
-		}
-
-		cfg.Agents[agent] = Agent{
-			Model:           model,
-			MaxTokens:       maxTokens,
-			ReasoningEffort: reasoningEffort,
-		}
-		return true
+	choices := []choice{
+		{models.Claude4Sonnet, 5000, ""},
+		{models.GPT41, 5000, "medium"},
+		{models.OpenRouterClaude37Sonnet, 5000, "medium"},
+		{models.Gemini25, 5000, ""},
+		{models.QWENQwq, 5000, ""},
+		{models.NvidiaNemotronUltra, 5000, ""},
+		{models.KiloClaudeSonnet45, 5000, "medium"},
+		{models.ClineClaudeSonnet46, 5000, "medium"},
 	}
 
-	if apiKey := os.Getenv("OPENROUTER_API_KEY"); apiKey != "" {
-		var model models.ModelID
-		maxTokens := int64(5000)
-		reasoningEffort := ""
-
-		switch agent {
-		case AgentTitle:
-			model = models.OpenRouterClaude35Haiku
-			maxTokens = 80
-		case AgentTask:
-			model = models.OpenRouterClaude37Sonnet
-		default:
-			model = models.OpenRouterClaude37Sonnet
+	for _, item := range choices {
+		modelInfo, ok := models.SupportedModels[item.model]
+		if !ok {
+			continue
 		}
-
-		// Check if model supports reasoning
-		if modelInfo, ok := models.SupportedModels[model]; ok && modelInfo.CanReason {
-			reasoningEffort = "medium"
+		providerCfg, exists := cfg.Providers[modelInfo.Provider]
+		if !exists || providerCfg.Disabled || providerCfg.APIKey == "" {
+			continue
 		}
-
-		cfg.Agents[agent] = Agent{
-			Model:           model,
-			MaxTokens:       maxTokens,
-			ReasoningEffort: reasoningEffort,
-		}
-		return true
-	}
-
-	if apiKey := os.Getenv("GEMINI_API_KEY"); apiKey != "" {
-		var model models.ModelID
-		maxTokens := int64(5000)
-
-		if agent == AgentTitle {
-			model = models.Gemini25Flash
-			maxTokens = 80
-		} else {
-			model = models.Gemini25
-		}
-
-		cfg.Agents[agent] = Agent{
-			Model:     model,
-			MaxTokens: maxTokens,
-		}
-		return true
-	}
-
-	if apiKey := os.Getenv("GROQ_API_KEY"); apiKey != "" {
-		maxTokens := int64(5000)
-		if agent == AgentTitle {
-			maxTokens = 80
-		}
-
-		cfg.Agents[agent] = Agent{
-			Model:     models.QWENQwq,
-			MaxTokens: maxTokens,
-		}
-		return true
-	}
-
-	if apiKey := os.Getenv("NVIDIA_API_KEY"); apiKey != "" {
-		model := models.NvidiaQwen3Coder
-		maxTokens := int64(5000)
-		if agent == AgentTitle {
-			model = models.NvidiaLlama33
-			maxTokens = 80
-		}
-		cfg.Agents[agent] = Agent{
-			Model:     model,
-			MaxTokens: maxTokens,
-		}
-		return true
-	}
-
-	if apiKey := os.Getenv("KILO_API_KEY"); apiKey != "" {
-		model := models.KiloClaudeSonnet45
-		maxTokens := int64(5000)
-		if agent == AgentTitle {
-			model = models.KiloDeepSeekV32
-			maxTokens = 80
-		}
-		cfg.Agents[agent] = Agent{
-			Model:           model,
-			MaxTokens:       maxTokens,
-			ReasoningEffort: "medium",
-		}
-		return true
-	}
-
-	if apiKey := os.Getenv("CLINE_API_KEY"); apiKey != "" {
-		model := models.ClineClaudeSonnet46
-		maxTokens := int64(5000)
-		if agent == AgentTitle {
-			model = models.ClineMiniMaxM25
-			maxTokens = 80
-		}
-		cfg.Agents[agent] = Agent{
-			Model:           model,
-			MaxTokens:       maxTokens,
-			ReasoningEffort: "medium",
-		}
+		cfg.Model = string(item.model)
+		cfg.MaxTokens = item.maxTokens
+		cfg.ReasoningEffort = item.effort
 		return true
 	}
 
@@ -875,27 +687,22 @@ func updateCfgFile(updateCfg func(config *Config)) error {
 	return nil
 }
 
-// SetReasoningEffort updates the thinking effort for an agent in memory.
+// SetReasoningEffort updates the thinking effort in memory.
 // An empty effort means thinking is off.
-func SetReasoningEffort(agentName AgentName, effort string) error {
+func SetReasoningEffort(effort string) error {
 	if cfg == nil {
 		return fmt.Errorf("config not loaded")
 	}
-	agentCfg, ok := cfg.Agents[agentName]
-	if !ok {
-		return fmt.Errorf("agent %s not found", agentName)
-	}
-	agentCfg.ReasoningEffort = effort
-	cfg.Agents[agentName] = agentCfg
+	cfg.ReasoningEffort = effort
 	return nil
 }
 
 // CycleReasoningEffort cycles off -> low -> medium -> high -> off and returns the new value.
-func CycleReasoningEffort(agentName AgentName) string {
+func CycleReasoningEffort() string {
 	efforts := []string{"", "low", "medium", "high"}
 	current := ""
 	if cfg != nil {
-		current = cfg.Agents[agentName].ReasoningEffort
+		current = cfg.ReasoningEffort
 	}
 	next := ""
 	for i, effort := range efforts {
@@ -905,7 +712,7 @@ func CycleReasoningEffort(agentName AgentName) string {
 		}
 	}
 	if cfg != nil {
-		_ = SetReasoningEffort(agentName, next)
+		_ = SetReasoningEffort(next)
 	}
 	return next
 }
@@ -924,41 +731,56 @@ func WorkingDirectory() string {
 	return cfg.WorkingDir
 }
 
-func UpdateAgentModel(agentName AgentName, modelID models.ModelID) error {
+// UpdateModel switches the model used by the agent and persists the choice.
+func UpdateModel(modelID models.ModelID) error {
 	if cfg == nil {
 		panic("config not loaded")
 	}
 
-	existingAgentCfg := cfg.Agents[agentName]
+	existingModel := cfg.Model
+	existingMaxTokens := cfg.MaxTokens
+	existingEffort := cfg.ReasoningEffort
 
 	model, ok := models.SupportedModels[modelID]
 	if !ok {
 		return fmt.Errorf("model %s not supported", modelID)
 	}
 
-	maxTokens := existingAgentCfg.MaxTokens
-	if model.DefaultMaxTokens > 0 {
-		maxTokens = model.DefaultMaxTokens
+	providerCfg, exists := cfg.Providers[model.Provider]
+	if !exists || providerCfg.Disabled || providerCfg.APIKey == "" {
+		return fmt.Errorf("provider %s is not configured", model.Provider)
 	}
 
-	newAgentCfg := Agent{
-		Model:           modelID,
-		MaxTokens:       maxTokens,
-		ReasoningEffort: existingAgentCfg.ReasoningEffort,
+	maxTokens := model.DefaultMaxTokens
+	if maxTokens <= 0 {
+		maxTokens = existingMaxTokens
 	}
-	cfg.Agents[agentName] = newAgentCfg
+	if maxTokens <= 0 {
+		maxTokens = MaxTokensFallbackDefault
+	}
 
-	if err := validateAgent(cfg, agentName, newAgentCfg); err != nil {
+	cfg.Model = string(modelID)
+	cfg.MaxTokens = maxTokens
+
+	if err := validateModel(cfg); err != nil {
 		// revert config update on failure
-		cfg.Agents[agentName] = existingAgentCfg
-		return fmt.Errorf("failed to update agent model: %w", err)
+		cfg.Model = existingModel
+		cfg.MaxTokens = existingMaxTokens
+		cfg.ReasoningEffort = existingEffort
+		return fmt.Errorf("failed to update model: %w", err)
+	}
+	if models.ModelID(cfg.Model) != modelID {
+		// validateModel reverted to another model, restore the previous state
+		cfg.Model = existingModel
+		cfg.MaxTokens = existingMaxTokens
+		cfg.ReasoningEffort = existingEffort
+		return fmt.Errorf("model %s is not available", modelID)
 	}
 
 	return updateCfgFile(func(config *Config) {
-		if config.Agents == nil {
-			config.Agents = make(map[AgentName]Agent)
-		}
-		config.Agents[agentName] = newAgentCfg
+		config.Model = cfg.Model
+		config.MaxTokens = cfg.MaxTokens
+		config.ReasoningEffort = cfg.ReasoningEffort
 	})
 }
 

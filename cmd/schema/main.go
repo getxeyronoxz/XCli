@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
 	"github.com/getxeyronoxz/xcli/internal/llm/models"
 )
 
@@ -134,17 +134,6 @@ func generateSchema() map[string]any {
 		"type":                 "object",
 		"description":          "Extra environment variables applied before provider setup",
 		"additionalProperties": map[string]any{"type": "string"},
-	}
-
-	schema["properties"].(map[string]any)["model"] = map[string]any{
-		"type":        "string",
-		"description": "Default model ID for the coder agent",
-	}
-
-	schema["properties"].(map[string]any)["defaultAgent"] = map[string]any{
-		"type":        "string",
-		"description": "Default agent name (currently coder)",
-		"default":     "coder",
 	}
 
 	schema["properties"].(map[string]any)["formatter"] = map[string]any{
@@ -308,65 +297,27 @@ func generateSchema() map[string]any {
 		},
 	}
 
-	// Add agents
-	agentSchema := map[string]any{
-		"type":        "object",
-		"description": "Agent configurations",
-		"additionalProperties": map[string]any{
-			"type":        "object",
-			"description": "Agent configuration",
-			"properties": map[string]any{
-				"model": map[string]any{
-					"type":        "string",
-					"description": "Model ID for the agent",
-				},
-				"maxTokens": map[string]any{
-					"type":        "integer",
-					"description": "Maximum tokens for the agent",
-					"minimum":     1,
-				},
-				"reasoningEffort": map[string]any{
-					"type":        "string",
-					"description": "Reasoning effort for models that support it (OpenAI, Anthropic)",
-					"enum":        []string{"low", "medium", "high"},
-				},
-			},
-			"required": []string{"model"},
-		},
-	}
-
-	// Add model enum
+	// Model ID enum for the single build agent
 	modelEnum := []string{}
 	for modelID := range models.SupportedModels {
 		modelEnum = append(modelEnum, string(modelID))
 	}
-	agentSchema["additionalProperties"].(map[string]any)["properties"].(map[string]any)["model"].(map[string]any)["enum"] = modelEnum
+	sort.Strings(modelEnum)
 
-	// Add specific agent properties
-	agentProperties := map[string]any{}
-	knownAgents := []string{
-		string(config.AgentCoder),
-		string(config.AgentTask),
-		string(config.AgentTitle),
+	schema["properties"].(map[string]any)["model"] = map[string]any{
+		"type":        "string",
+		"description": "Model ID used by the build agent",
+		"enum":        modelEnum,
 	}
-
-	for _, agentName := range knownAgents {
-		agentProperties[agentName] = map[string]any{
-			"$ref": "#/definitions/agent",
-		}
+	schema["properties"].(map[string]any)["maxTokens"] = map[string]any{
+		"type":        "integer",
+		"description": "Maximum tokens per request",
+		"minimum":     1,
 	}
-
-	// Create a combined schema that allows both specific agents and additional ones
-	combinedAgentSchema := map[string]any{
-		"type":                 "object",
-		"description":          "Agent configurations",
-		"properties":           agentProperties,
-		"additionalProperties": agentSchema["additionalProperties"],
-	}
-
-	schema["properties"].(map[string]any)["agents"] = combinedAgentSchema
-	schema["definitions"] = map[string]any{
-		"agent": agentSchema["additionalProperties"],
+	schema["properties"].(map[string]any)["reasoningEffort"] = map[string]any{
+		"type":        "string",
+		"description": "Reasoning effort for models that support it",
+		"enum":        []string{"low", "medium", "high"},
 	}
 
 	// Add LSP configuration

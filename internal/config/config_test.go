@@ -40,11 +40,87 @@ func TestCycleReasoningEffort(t *testing.T) {
 	oldCfg := cfg
 	defer func() { cfg = oldCfg }()
 
-	cfg = &Config{Agents: map[AgentName]Agent{AgentCoder: {ReasoningEffort: ""}}}
+	cfg = &Config{ReasoningEffort: ""}
 	want := []string{"low", "medium", "high", ""}
 	for _, expected := range want {
-		if got := CycleReasoningEffort(AgentCoder); got != expected {
+		if got := CycleReasoningEffort(); got != expected {
 			t.Fatalf("CycleReasoningEffort() = %q, want %q", got, expected)
 		}
+	}
+}
+
+func TestValidateModelKeepsConfiguredModel(t *testing.T) {
+	oldCfg := cfg
+	defer func() { cfg = oldCfg }()
+
+	cfg = &Config{
+		Model:     string(models.NvidiaNemotronUltra),
+		MaxTokens: 4096,
+		Providers: map[models.ModelProvider]Provider{
+			models.ProviderNVIDIA: {APIKey: "test-key"},
+		},
+	}
+
+	if err := validateModel(cfg); err != nil {
+		t.Fatalf("validateModel failed: %v", err)
+	}
+	if cfg.Model != string(models.NvidiaNemotronUltra) {
+		t.Fatalf("model = %q, want %q", cfg.Model, models.NvidiaNemotronUltra)
+	}
+	if cfg.MaxTokens != 4096 {
+		t.Fatalf("max tokens = %d, want 4096", cfg.MaxTokens)
+	}
+}
+
+func TestValidateModelFallsBackToConfiguredProvider(t *testing.T) {
+	oldCfg := cfg
+	defer func() { cfg = oldCfg }()
+
+	cfg = &Config{
+		Model: string(models.NvidiaNemotronUltra),
+		Providers: map[models.ModelProvider]Provider{
+			models.ProviderAnthropic: {APIKey: "test-key"},
+		},
+	}
+
+	if err := validateModel(cfg); err != nil {
+		t.Fatalf("validateModel failed: %v", err)
+	}
+	if cfg.Model != string(models.Claude4Sonnet) {
+		t.Fatalf("model = %q, want %q", cfg.Model, models.Claude4Sonnet)
+	}
+}
+
+func TestValidateModelWithoutProviderDoesNotFail(t *testing.T) {
+	oldCfg := cfg
+	defer func() { cfg = oldCfg }()
+
+	cfg = &Config{Providers: map[models.ModelProvider]Provider{}}
+
+	if err := validateModel(cfg); err != nil {
+		t.Fatalf("validateModel failed: %v", err)
+	}
+	if cfg.Model != "" {
+		t.Fatalf("model = %q, want an empty model", cfg.Model)
+	}
+}
+
+func TestUpdateModelRejectsUnconfiguredProvider(t *testing.T) {
+	oldCfg := cfg
+	defer func() { cfg = oldCfg }()
+
+	cfg = &Config{
+		Model: string(models.Claude4Sonnet),
+		Providers: map[models.ModelProvider]Provider{
+			models.ProviderAnthropic: {APIKey: "test-key"},
+		},
+	}
+
+	err := UpdateModel(models.NvidiaNemotronUltra)
+	if err == nil {
+		t.Fatal("expected an error for a provider without an API key")
+	}
+	if cfg.Model != string(models.Claude4Sonnet) {
+		t.Fatalf("model = %q, want %q", cfg.Model, models.Claude4Sonnet)
 	}
 }

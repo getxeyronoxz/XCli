@@ -13,7 +13,6 @@ builds:
       - CGO_ENABLED=0
     goos:
       - linux
-      - darwin
       - windows
     goarch:
       - amd64
@@ -35,8 +34,7 @@ archives:
           - zip
     name_template: >-
       xcli-
-      {{- if eq .Os "darwin" }}mac-
-      {{- else if eq .Os "windows" }}windows-
+      {{- if eq .Os "windows" }}windows-
       {{- else if eq .Os "linux" }}linux-{{end}}
       {{- if eq .Arch "amd64" }}x86_64
       {{- else }}{{ .Arch }}{{ end }}
@@ -56,7 +54,7 @@ release:
 aurs:
   - name: xcli-bin
     skip_upload: "{{ not .Env.AUR_KEY }}"
-    homepage: "https://github.com/getxeyronoxz/xcli"
+    homepage: "https://github.com/getxeyronoxz/XCli"
     description: "Terminal-based AI coding assistant"
     maintainers:
       - "getxeyronoxz <noreply@github.com>"
@@ -70,25 +68,11 @@ aurs:
     package: |-
       install -Dm755 ./xcli "${pkgdir}/usr/bin/xcli"
 
-homebrew_casks:
-  - name: xcli
-    description: "Terminal-based AI coding assistant"
-    homepage: "https://github.com/getxeyronoxz/xcli"
-    license: "MIT"
-    binaries:
-      - xcli
-    skip_upload: "{{ not .Env.HOMEBREW_GITHUB_TOKEN }}"
-    repository:
-      owner: getxeyronoxz
-      name: homebrew-tap
-      branch: main
-      token: "{{ .Env.HOMEBREW_GITHUB_TOKEN }}"
-
 nfpms:
   - id: xcli
     maintainer: getxeyronoxz
     description: Terminal-based AI coding assistant
-    homepage: https://github.com/getxeyronoxz/xcli
+    homepage: https://github.com/getxeyronoxz/XCli
     license: MIT
     bindir: /usr/bin
     formats:
@@ -96,7 +80,7 @@ nfpms:
       - rpm
     file_name_template: >-
       {{ .ProjectName }}-{{ .Version }}-
-      {{- if eq .Os "darwin" }}mac
+      {{- if eq .Os "windows" }}windows
       {{- else }}{{ .Os }}{{ end }}-{{ .Arch }}
 
 changelog:
