@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/getxeyronoxz/xcli/internal/config"
@@ -12,7 +13,8 @@ import (
 )
 
 func TestGetContextFromPaths(t *testing.T) {
-	t.Parallel()
+	onceContext = sync.Once{}
+	contextContent = ""
 
 	tmpDir := t.TempDir()
 	_, err := config.Load(tmpDir, false)
