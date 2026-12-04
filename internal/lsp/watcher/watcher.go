@@ -11,10 +11,10 @@ import (
 
 	"github.com/bmatcuk/doublestar/v4"
 	"github.com/fsnotify/fsnotify"
-	"github.com/getxeyronoxz/XCli/internal/config"
-	"github.com/getxeyronoxz/XCli/internal/logging"
-	"github.com/getxeyronoxz/XCli/internal/lsp"
-	"github.com/getxeyronoxz/XCli/internal/lsp/protocol"
+	"github.com/getxeyronoxz/xcli/internal/config"
+	"github.com/getxeyronoxz/xcli/internal/logging"
+	"github.com/getxeyronoxz/xcli/internal/lsp"
+	"github.com/getxeyronoxz/xcli/internal/lsp/protocol"
 )
 
 // WorkspaceWatcher manages LSP file watching

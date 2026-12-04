@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/getxeyronoxz/XCli/internal/config"
-	"github.com/getxeyronoxz/XCli/internal/llm/models"
+	"github.com/getxeyronoxz/xcli/internal/config"
+	"github.com/getxeyronoxz/xcli/internal/llm/models"
 )
 
 // JSONSchemaType represents a JSON Schema type

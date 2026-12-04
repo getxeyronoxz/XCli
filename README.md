@@ -9,7 +9,7 @@ A terminal-based AI coding assistant. The product is **X**, the CLI is **XCli**,
 curl -fsSL https://raw.githubusercontent.com/getxeyronoxz/XCli/refs/heads/main/install | bash
 
 # or with Go (>= 1.27)
-go install github.com/getxeyronoxz/XCli@latest
+go install github.com/getxeyronoxz/xcli@latest
 ```
 
 Also packaged as `xcli-bin` (AUR), a Homebrew cask (`brew install --cask getxeyronoxz/tap/xcli`) and `deb`/`rpm` packages.
@@ -208,7 +208,7 @@ Rules are `Tool` or `Tool(specifier)` with `*` wildcards. Bash rules match comma
 ## Development
 
 ```bash
-git clone https://github.com/getxeyronoxz/XCli.git
+git clone https://github.com/getxeyronoxz/xcli.git
 cd XCli
 go build ./...
 go test ./...

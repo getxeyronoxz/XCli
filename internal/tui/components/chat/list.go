@@ -10,14 +10,14 @@ import (
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/getxeyronoxz/XCli/internal/app"
-	"github.com/getxeyronoxz/XCli/internal/message"
-	"github.com/getxeyronoxz/XCli/internal/pubsub"
-	"github.com/getxeyronoxz/XCli/internal/session"
-	"github.com/getxeyronoxz/XCli/internal/tui/components/dialog"
-	"github.com/getxeyronoxz/XCli/internal/tui/styles"
-	"github.com/getxeyronoxz/XCli/internal/tui/theme"
-	"github.com/getxeyronoxz/XCli/internal/tui/util"
+	"github.com/getxeyronoxz/xcli/internal/app"
+	"github.com/getxeyronoxz/xcli/internal/message"
+	"github.com/getxeyronoxz/xcli/internal/pubsub"
+	"github.com/getxeyronoxz/xcli/internal/session"
+	"github.com/getxeyronoxz/xcli/internal/tui/components/dialog"
+	"github.com/getxeyronoxz/xcli/internal/tui/styles"
+	"github.com/getxeyronoxz/xcli/internal/tui/theme"
+	"github.com/getxeyronoxz/xcli/internal/tui/util"
 )
 
 type cacheItem struct {

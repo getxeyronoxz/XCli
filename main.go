@@ -1,8 +1,8 @@
 package main
 
 import (
-	"github.com/getxeyronoxz/XCli/cmd"
-	"github.com/getxeyronoxz/XCli/internal/logging"
+	"github.com/getxeyronoxz/xcli/cmd"
+	"github.com/getxeyronoxz/xcli/internal/logging"
 )
 
 func main() {

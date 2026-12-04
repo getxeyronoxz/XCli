@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/getxeyronoxz/XCli/internal/llm/models"
-	"github.com/getxeyronoxz/XCli/internal/llm/tools"
-	"github.com/getxeyronoxz/XCli/internal/message"
+	"github.com/getxeyronoxz/xcli/internal/llm/models"
+	"github.com/getxeyronoxz/xcli/internal/llm/tools"
+	"github.com/getxeyronoxz/xcli/internal/message"
 )
 
 type EventType string
@@ -114,7 +114,7 @@ func NewProvider(providerName models.ModelProvider, opts ...ProviderClientOption
 		clientOptions.openaiOptions = append(clientOptions.openaiOptions,
 			WithOpenAIBaseURL("https://openrouter.ai/api/v1"),
 			WithOpenAIExtraHeaders(map[string]string{
-				"HTTP-Referer": "github.com/getxeyronoxz/XCli",
+				"HTTP-Referer": "github.com/getxeyronoxz/xcli",
 				"X-Title":      "XCli",
 			}),
 		)

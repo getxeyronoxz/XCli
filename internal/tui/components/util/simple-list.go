@@ -4,9 +4,9 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/getxeyronoxz/XCli/internal/tui/layout"
-	"github.com/getxeyronoxz/XCli/internal/tui/styles"
-	"github.com/getxeyronoxz/XCli/internal/tui/theme"
+	"github.com/getxeyronoxz/xcli/internal/tui/layout"
+	"github.com/getxeyronoxz/xcli/internal/tui/styles"
+	"github.com/getxeyronoxz/xcli/internal/tui/theme"
 )
 
 type SimpleListItem interface {

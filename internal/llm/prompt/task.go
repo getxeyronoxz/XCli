@@ -3,7 +3,7 @@ package prompt
 import (
 	"fmt"
 
-	"github.com/getxeyronoxz/XCli/internal/llm/models"
+	"github.com/getxeyronoxz/xcli/internal/llm/models"
 )
 
 func TaskPrompt(_ models.ModelProvider) string {

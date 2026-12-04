@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/getxeyronoxz/XCli/internal/llm/models"
-	"github.com/getxeyronoxz/XCli/internal/logging"
+	"github.com/getxeyronoxz/xcli/internal/llm/models"
+	"github.com/getxeyronoxz/xcli/internal/logging"
 	"github.com/spf13/viper"
 )
 

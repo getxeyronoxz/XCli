@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/getxeyronoxz/XCli/internal/pubsub"
+	"github.com/getxeyronoxz/xcli/internal/pubsub"
 	"github.com/go-logfmt/logfmt"
 )
 

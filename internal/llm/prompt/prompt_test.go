@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/xcli/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/bmatcuk/doublestar/v4"
-	"github.com/getxeyronoxz/XCli/internal/logging"
+	"github.com/getxeyronoxz/xcli/internal/logging"
 )
 
 var (

@@ -8,16 +8,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/getxeyronoxz/XCli/internal/config"
-	"github.com/getxeyronoxz/XCli/internal/llm/models"
-	"github.com/getxeyronoxz/XCli/internal/llm/prompt"
-	"github.com/getxeyronoxz/XCli/internal/llm/provider"
-	"github.com/getxeyronoxz/XCli/internal/llm/tools"
-	"github.com/getxeyronoxz/XCli/internal/logging"
-	"github.com/getxeyronoxz/XCli/internal/message"
-	"github.com/getxeyronoxz/XCli/internal/permission"
-	"github.com/getxeyronoxz/XCli/internal/pubsub"
-	"github.com/getxeyronoxz/XCli/internal/session"
+	"github.com/getxeyronoxz/xcli/internal/config"
+	"github.com/getxeyronoxz/xcli/internal/llm/models"
+	"github.com/getxeyronoxz/xcli/internal/llm/prompt"
+	"github.com/getxeyronoxz/xcli/internal/llm/provider"
+	"github.com/getxeyronoxz/xcli/internal/llm/tools"
+	"github.com/getxeyronoxz/xcli/internal/logging"
+	"github.com/getxeyronoxz/xcli/internal/message"
+	"github.com/getxeyronoxz/xcli/internal/permission"
+	"github.com/getxeyronoxz/xcli/internal/pubsub"
+	"github.com/getxeyronoxz/xcli/internal/session"
 )
 
 // Common errors

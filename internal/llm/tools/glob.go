@@ -10,9 +10,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/getxeyronoxz/XCli/internal/config"
-	"github.com/getxeyronoxz/XCli/internal/fileutil"
-	"github.com/getxeyronoxz/XCli/internal/logging"
+	"github.com/getxeyronoxz/xcli/internal/config"
+	"github.com/getxeyronoxz/xcli/internal/fileutil"
+	"github.com/getxeyronoxz/xcli/internal/logging"
 )
 
 const (

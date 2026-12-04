@@ -4,10 +4,10 @@ import (
 	"context"
 	"time"
 
-	"github.com/getxeyronoxz/XCli/internal/config"
-	"github.com/getxeyronoxz/XCli/internal/logging"
-	"github.com/getxeyronoxz/XCli/internal/lsp"
-	"github.com/getxeyronoxz/XCli/internal/lsp/watcher"
+	"github.com/getxeyronoxz/xcli/internal/config"
+	"github.com/getxeyronoxz/xcli/internal/logging"
+	"github.com/getxeyronoxz/xcli/internal/lsp"
+	"github.com/getxeyronoxz/xcli/internal/lsp/watcher"
 )
 
 func (app *App) initLSPClients(ctx context.Context) {

@@ -12,11 +12,11 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/bedrock"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
-	"github.com/getxeyronoxz/XCli/internal/config"
-	"github.com/getxeyronoxz/XCli/internal/llm/models"
-	toolsPkg "github.com/getxeyronoxz/XCli/internal/llm/tools"
-	"github.com/getxeyronoxz/XCli/internal/logging"
-	"github.com/getxeyronoxz/XCli/internal/message"
+	"github.com/getxeyronoxz/xcli/internal/config"
+	"github.com/getxeyronoxz/xcli/internal/llm/models"
+	toolsPkg "github.com/getxeyronoxz/xcli/internal/llm/tools"
+	"github.com/getxeyronoxz/xcli/internal/logging"
+	"github.com/getxeyronoxz/xcli/internal/message"
 )
 
 type anthropicOptions struct {

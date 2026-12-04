@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/getxeyronoxz/XCli/internal/config"
-	"github.com/getxeyronoxz/XCli/internal/logging"
-	"github.com/getxeyronoxz/XCli/internal/lsp"
+	"github.com/getxeyronoxz/xcli/internal/config"
+	"github.com/getxeyronoxz/xcli/internal/logging"
+	"github.com/getxeyronoxz/xcli/internal/lsp"
 )
 
 type ViewParams struct {

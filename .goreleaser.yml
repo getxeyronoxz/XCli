@@ -20,8 +20,8 @@ builds:
       - arm64
     ldflags:
       - -s -w
-      - -X github.com/getxeyronoxz/XCli/internal/version.Version={{.Version}}
-      - -X github.com/getxeyronoxz/XCli/internal/version.Codename=XX1
+      - -X github.com/getxeyronoxz/xcli/internal/version.Version={{.Version}}
+      - -X github.com/getxeyronoxz/xcli/internal/version.Codename=XX1
 
 archives:
   - id: xcli
@@ -56,7 +56,7 @@ release:
 aurs:
   - name: xcli-bin
     skip_upload: "{{ not .Env.AUR_KEY }}"
-    homepage: "https://github.com/getxeyronoxz/XCli"
+    homepage: "https://github.com/getxeyronoxz/xcli"
     description: "Terminal-based AI coding assistant"
     maintainers:
       - "getxeyronoxz <noreply@github.com>"
@@ -73,7 +73,7 @@ aurs:
 homebrew_casks:
   - name: xcli
     description: "Terminal-based AI coding assistant"
-    homepage: "https://github.com/getxeyronoxz/XCli"
+    homepage: "https://github.com/getxeyronoxz/xcli"
     license: "MIT"
     binaries:
       - xcli
@@ -88,7 +88,7 @@ nfpms:
   - id: xcli
     maintainer: getxeyronoxz
     description: Terminal-based AI coding assistant
-    homepage: https://github.com/getxeyronoxz/XCli
+    homepage: https://github.com/getxeyronoxz/xcli
     license: MIT
     bindir: /usr/bin
     formats:

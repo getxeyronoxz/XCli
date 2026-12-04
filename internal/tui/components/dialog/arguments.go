@@ -7,9 +7,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/getxeyronoxz/XCli/internal/tui/styles"
-	"github.com/getxeyronoxz/XCli/internal/tui/theme"
-	"github.com/getxeyronoxz/XCli/internal/tui/util"
+	"github.com/getxeyronoxz/xcli/internal/tui/styles"
+	"github.com/getxeyronoxz/xcli/internal/tui/theme"
+	"github.com/getxeyronoxz/xcli/internal/tui/util"
 )
 
 type argumentsDialogKeyMap struct {

@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/getxeyronoxz/XCli/internal/db"
-	"github.com/getxeyronoxz/XCli/internal/llm/models"
-	"github.com/getxeyronoxz/XCli/internal/pubsub"
+	"github.com/getxeyronoxz/xcli/internal/db"
+	"github.com/getxeyronoxz/xcli/internal/llm/models"
+	"github.com/getxeyronoxz/xcli/internal/pubsub"
 	"github.com/google/uuid"
 )
 

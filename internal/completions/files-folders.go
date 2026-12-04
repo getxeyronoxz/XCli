@@ -6,9 +6,9 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/getxeyronoxz/XCli/internal/fileutil"
-	"github.com/getxeyronoxz/XCli/internal/logging"
-	"github.com/getxeyronoxz/XCli/internal/tui/components/dialog"
+	"github.com/getxeyronoxz/xcli/internal/fileutil"
+	"github.com/getxeyronoxz/xcli/internal/logging"
+	"github.com/getxeyronoxz/xcli/internal/tui/components/dialog"
 	"github.com/lithammer/fuzzysearch/fuzzy"
 )
 

@@ -3,7 +3,7 @@ package permission
 import (
 	"testing"
 
-	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/xcli/internal/config"
 )
 
 type bashParams struct {

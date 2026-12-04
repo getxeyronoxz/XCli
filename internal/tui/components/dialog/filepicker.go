@@ -14,14 +14,14 @@ import (
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/getxeyronoxz/XCli/internal/app"
-	"github.com/getxeyronoxz/XCli/internal/config"
-	"github.com/getxeyronoxz/XCli/internal/logging"
-	"github.com/getxeyronoxz/XCli/internal/message"
-	"github.com/getxeyronoxz/XCli/internal/tui/image"
-	"github.com/getxeyronoxz/XCli/internal/tui/styles"
-	"github.com/getxeyronoxz/XCli/internal/tui/theme"
-	"github.com/getxeyronoxz/XCli/internal/tui/util"
+	"github.com/getxeyronoxz/xcli/internal/app"
+	"github.com/getxeyronoxz/xcli/internal/config"
+	"github.com/getxeyronoxz/xcli/internal/logging"
+	"github.com/getxeyronoxz/xcli/internal/message"
+	"github.com/getxeyronoxz/xcli/internal/tui/image"
+	"github.com/getxeyronoxz/xcli/internal/tui/styles"
+	"github.com/getxeyronoxz/xcli/internal/tui/theme"
+	"github.com/getxeyronoxz/xcli/internal/tui/util"
 )
 
 const (

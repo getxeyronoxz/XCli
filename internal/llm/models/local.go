@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/getxeyronoxz/XCli/internal/logging"
+	"github.com/getxeyronoxz/xcli/internal/logging"
 	"github.com/spf13/viper"
 )
 

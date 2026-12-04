@@ -1,4 +1,4 @@
-module github.com/getxeyronoxz/XCli
+module github.com/getxeyronoxz/xcli
 
 go 1.27.4
 

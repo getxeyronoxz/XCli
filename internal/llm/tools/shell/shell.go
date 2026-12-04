@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/xcli/internal/config"
 )
 
 type PersistentShell struct {

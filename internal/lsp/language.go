@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/getxeyronoxz/XCli/internal/lsp/protocol"
+	"github.com/getxeyronoxz/xcli/internal/lsp/protocol"
 )
 
 func DetectLanguageID(uri string) protocol.LanguageKind {

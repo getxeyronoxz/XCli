@@ -10,14 +10,14 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/getxeyronoxz/XCli/internal/config"
-	"github.com/getxeyronoxz/XCli/internal/diff"
-	"github.com/getxeyronoxz/XCli/internal/llm/agent"
-	"github.com/getxeyronoxz/XCli/internal/llm/models"
-	"github.com/getxeyronoxz/XCli/internal/llm/tools"
-	"github.com/getxeyronoxz/XCli/internal/message"
-	"github.com/getxeyronoxz/XCli/internal/tui/styles"
-	"github.com/getxeyronoxz/XCli/internal/tui/theme"
+	"github.com/getxeyronoxz/xcli/internal/config"
+	"github.com/getxeyronoxz/xcli/internal/diff"
+	"github.com/getxeyronoxz/xcli/internal/llm/agent"
+	"github.com/getxeyronoxz/xcli/internal/llm/models"
+	"github.com/getxeyronoxz/xcli/internal/llm/tools"
+	"github.com/getxeyronoxz/xcli/internal/message"
+	"github.com/getxeyronoxz/xcli/internal/tui/styles"
+	"github.com/getxeyronoxz/xcli/internal/tui/theme"
 )
 
 type uiMessageType int
