@@ -1,0 +1,79 @@
+# Changelog
+
+All notable changes to XCli are documented in this file.
+
+XCli uses semantic versions together with a **codename** for every release
+line. The codename is shown next to the version (`xcli -v` → `v0.0.2 XX1`):
+
+| Line | Codename |
+| --- | --- |
+| `0.0.x` | XX1 |
+| `0.1.x` | XX2 |
+| `0.2.x` | XX3 |
+| `1.0.x` | XX4 |
+
+Fixes are folded into the current version. The version number only changes
+when a release line brings new features or a new line is started, so the
+version you install always tells you which feature set you have.
+
+## [v0.0.2] - XX1 - 2026-12-04
+
+Current release.
+
+### Added
+- Windows support: `install.ps1` installer (PowerShell and CMD), OS-aware
+  default shell, PowerShell/cmd.exe command wrapping and process cleanup.
+- Linux + Windows only builds, `deb`/`rpm` packages, AUR package `xcli-bin`.
+- `CHANGELOG.md` with the version history and codename scheme.
+- Anthropic extended thinking honours the reasoning effort (`off`, `low`,
+  `medium`, `high`) with a safe thinking budget.
+- Model tests for the new Anthropic HTTP client (request shape, streaming,
+  errors, retries, thinking budget).
+
+### Changed
+- One build agent instead of the multi-agent system: the task sub-agent and
+  its tool are gone, the model lives at the top level of the config
+  (`model`, `maxTokens`, `reasoningEffort`).
+- Title generation and session compaction reuse the configured model with a
+  dedicated prompt.
+- The Anthropic SDK was replaced by a small HTTP client, the native Gemini
+  SDK by Google's OpenAI-compatible endpoint.
+- The NVIDIA model catalog was refreshed against the live model list.
+- Release tooling: checkout@v7, setup-go@v7, goreleaser-action@v7,
+  GoReleaser v2 config, Dependabot for modules and actions.
+
+### Removed
+- AWS SDK, OpenTelemetry, Anthropic SDK and the Google Cloud/gRPC dependency
+  tree from the compiled build.
+- macOS builds, Homebrew cask publishing and macOS documentation.
+- Telemetry and analytics.
+
+### Fixed
+- The version is now taken from the build info and always printed with a
+  leading `v` (`v0.0.2 XX1` for release and `go install` builds).
+- Starting without a provider now explains what to configure instead of
+  failing with `model not supported`.
+- The deprecated SQLite embed package is no longer imported, so the warning
+  about it no longer appears on every start.
+
+## [v0.0.1] - XX1 - 2026-12-04
+
+Same build as `v0.0.0`, published under a new version because the Go module
+proxy caches a module version permanently: `v0.0.0` still served the module
+path from before the rename, so `go install github.com/getxeyronoxz/xcli@v0.0.0`
+failed with a module path mismatch.
+
+## [v0.0.0] - XX1 - 2026-12-04
+
+First public release of **X / XCli**.
+
+### Added
+- Product rename to X, CLI to XCli, binary to `xcli`.
+- Lowercase module path so `go install` produces a binary named `xcli`.
+- Providers: Anthropic, OpenAI, Gemini, Groq, OpenRouter, NVIDIA, Kilo,
+  Cline, local servers and unlimited custom OpenAI-compatible providers.
+- Permission bypass mode (`Ctrl+B`, on by default) and Claude-style
+  `allow` / `ask` / `deny` rules.
+- Thinking effort (`Ctrl+R`), slash commands, headless JSONL mode, JSON
+  output, MCP with API key and OAuth, themes, statusline, LSP integration.
+- Modernized CI and release workflows.

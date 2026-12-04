@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"sync"
@@ -21,8 +22,25 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var rootCmd = &cobra.Command{
-	Use:   "xcli",
+// noProviderMessage is shown when XCli starts without any usable provider.
+const noProviderMessage = `no model configured: XCli needs an API key for one provider.
+
+Set one in the environment, for example:
+  export ANTHROPIC_API_KEY=...
+  export OPENAI_API_KEY=...
+  export GEMINI_API_KEY=...
+  export GROQ_API_KEY=...
+  export OPENROUTER_API_KEY=...
+  export NVIDIA_API_KEY=...
+  export KILO_API_KEY=...
+  export CLINE_API_KEY=...
+
+or add it to ~/.xcli.json:
+  {"providers": {"anthropic": {"apiKey": "..."}}}
+
+Then run xcli again.`
+
+var rootCmd = &cobra.Command{Use: "xcli",
 	Short: "Terminal-based AI assistant for software development",
 	Long: `XCli is a powerful terminal-based AI assistant that helps with software development tasks.
 It provides an interactive chat interface with AI capabilities, code analysis, and LSP integration
@@ -86,6 +104,12 @@ to assist developers in writing, debugging, and understanding code directly from
 		_, err := config.Load(cwd, debug)
 		if err != nil {
 			return err
+		}
+
+		// Fail early with an actionable message when no provider is set up,
+		// otherwise the error would be a cryptic "model not supported".
+		if config.Get().Model == "" {
+			return errors.New(noProviderMessage)
 		}
 
 		// Connect DB, this will also run migrations

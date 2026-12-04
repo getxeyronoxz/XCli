@@ -237,6 +237,12 @@ go run .            # run from source
 
 Requires Go 1.27.4 or newer.
 
+## Changelog
+
+Every change is listed in [CHANGELOG.md](CHANGELOG.md). Fixes are folded into
+the current version, the version number only changes when a release line
+brings new features. Each release line has a codename: `XX1`, `XX2`, ...
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Original project: [opencode-ai/opencode](https://github.com/opencode-ai/opencode) (MIT, Kujtim Hoxha).
