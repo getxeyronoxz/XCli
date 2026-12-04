@@ -35,8 +35,23 @@ jobs:
 
       - run: go test ./...
 
-      - name: Build for Windows
-        run: go build -o /tmp/xcli-windows.exe .
-        env:
-          GOOS: windows
-          GOARCH: amd64
+  test-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - run: go mod download
+
+      - name: Check formatting
+        run: gofmt -l . | Select-Object -First 0
+
+      - run: go vet ./...
+
+      - run: go build ./...
+
+      - run: go test ./...
