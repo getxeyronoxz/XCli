@@ -118,13 +118,14 @@ v0.0.3  TUI + quick wins  lipgloss/bubbletea/ultraviolet upgrade, todo_write + c
                          LSP code-intel (6 tools), background jobs
 v0.0.4  spine             dynamic tool registry, per-tool .md docs, custom tools,
                          MCP resources + management surface, provider /models
-                         discovery + OAuth providers, generate_svg
+                         discovery + OAuth providers, generate_svg, auto-update,
+                         AGENTS.md context paths, github (gh) tool
 v0.0.5  delegation        subagent runtime (spawn/steer/wait/kill), team task
                          board, hooks/event bus
 v0.0.6  plan + skills     plan mode, skills loader, question/ask-user, checkpoints
                          + rewind, generate_image
 v0.0.7  long tail         download, session search, worktrees, schedule, multiedit,
-                         LSP call-hierarchy/replace-symbol, browser via MCP
+                         LSP call-hierarchy/replace-symbol
 ```
 
 Rationale for the order: the TUI upgrade is first because the new tools need the
@@ -217,6 +218,24 @@ an OAuth provider path reusing `internal/config/mcp_auth.go`'s
 authorization-code pattern (browser + `127.0.0.1` callback + token cache), so
 providers like ChatGPT sign-in become usable. Catalog refresh uses an ETag like
 Crush's catwalk client, cached on disk.
+
+**Per-tool `.md` docs.** New `internal/llm/tools/*.md` files, one per tool,
+embedded with `//go:embed` and injected into the system prompt per active tool.
+This is what makes the generated harness description accurate.
+
+**Auto-update.** `internal/update` as specified under Product requirements:
+GitHub-releases check, package-manager detection, opt-in in-place replace with
+SHA-256 verification, `/update` command, and a once-per-24h background check that
+never blocks startup.
+
+**AGENTS.md.** `AGENTS.md` and `AGENTS.local.md` join `defaultContextPaths`.
+
+**`github` tool.** Shells out to `gh` on `PATH`, dispatched on `op` per
+oh-my-pi's schema. Registered only when `gh` resolves, so machines without it
+never see a tool that would fail. No GitHub credentials are stored by XCli.
+
+**`generate_svg`.** As specified under Product requirements: primary image path,
+no provider needed, pure-Go validation and sanitisation.
 
 ### v0.0.5 — delegation
 
@@ -652,6 +671,88 @@ Specific UI work, all visible:
 This is a large surface. It is sequenced so that the tool work lands first and
 the redesign rides along — v0.0.3 includes the library upgrade and the diff and
 todo cards, because those two cards are needed to make the new tools legible.
+
+### Auto-update
+
+XCli has `internal/version` (ldflags `Version` + a hand-edited `Codename`
+constant) and no update path at all. Add `internal/update`, modelled on Crush's
+`internal/update/update.go`:
+
+- `Check(ctx, current)` fetches `https://api.github.com/repos/getxeyronoxz/XCli/releases/latest`
+  and returns `{Current, Latest, URL}`.
+- **Installed-through-a-package-manager binaries are never self-updated.**
+  Detection: if the running binary lives under a Homebrew/Scoop/AUR/deb/rpm
+  prefix, or the version matches `go install`'s pseudo-version
+  (`^v?\d+\.\d+\.\d+-\d+\.\d{14}-[0-9a-f]{12}$`), or `devel`/`dirty`, the update
+  check reports "update available" but only prints *the command to run*
+  (`brew upgrade xcli`, `scoop update xcli`, `go install ...@latest`)
+  rather than replacing a file the package manager owns.
+- Self-update (replacing the binary in place) is offered **only** when the binary
+  was installed by the `install` script into `%LOCALAPPDATA%\Programs\xcli` on
+  Windows or `~/.local/bin` on Linux, and only after an explicit `y` prompt in
+  the TUI. It downloads the platform archive from the release, verifies the
+  SHA-256 against the one the release API returns, writes to a temp file, then
+  atomically renames over the running binary (rename-then-note on Windows, where
+  the file is locked, so the swap lands on next start).
+- `Available()` follows Crush's pre-release rule: current pre-release + latest
+  stable → yes; latest pre-release + current stable → no; otherwise
+  `Current != Latest`. This keeps the codename counter working, since
+  `v0.0.3 XX3` and `v0.0.3 XX4` must compare unequal — so the comparison strips
+  the codename and compares only semver, and the *codename* difference is shown
+  as a separate "build difference" notice rather than triggering an update.
+- `/update` slash command: check now, show current → latest, offer the action.
+  A background check runs once at startup, rate-limited to one per 24 h via a
+  timestamp file under `~/.xcli/`, and never blocks startup.
+- Config: `autoUpdate` with values `off` (default for package-manager installs),
+  `check` (notify only), and `install` (offer to replace). Default is `check`
+  for script installs.
+
+### AGENTS.md and CLAUDE.md support
+
+Both are already first-class: `defaultContextPaths`
+(`internal/config/config.go:131`) includes `CLAUDE.md`, `CLAUDE.local.md`, and
+XCli's own `X.md` / `x.md` / `*.local.md`. Add the missing conventional names to
+that list, nothing more:
+
+- `AGENTS.md`, `AGENTS.local.md` — the cross-tool standard
+- `.github/copilot-instructions.md` and `.cursorrules` are already there
+
+No `XHARNESS.md` context path is added. Per the owner, `XHARNESS.md` **is** part
+of the design as the generated harness self-description (see Research findings),
+but it is *not* read as a user context file — it is generated from the registries
+and shown by `/harness`, so a user's own `XHARNESS.md` is not a thing that can
+drift. What *is* added: the generated harness description is injected into the
+system prompt unconditionally, which is the actual requirement ("the model must
+know how the harness works").
+
+### CLI tools — `gh` and `git`
+
+Per the owner: XCli should use the CLI tools already on the system rather than
+reimplementing their APIs. The rule is **shell out to the system binary, never
+reimplement, and only offer the tool when the binary exists.**
+
+- **`gh`** — a single `github` tool dispatched on an `op` selector, exactly
+  oh-my-pi's shape (`repo_view`, `file_read`, `pr_create`, `pr_update`,
+  `pr_checkout`, `pr_push`, `search_issues`, `search_prs`, `search_code`,
+  `search_commits`, `search_repos`, `run_watch`). Registered only when `gh` is
+  on `PATH` (`exec.LookPath`), so a machine without it never sees a tool that
+  would fail. Runs through `bash`-class permission rules with a non-interactive
+  environment (`GH_PROMPT_DISABLED=1`, `GH_NO_UPDATE_NOTIFIER=1`), a command
+  deadline, and bounded output capture. Reads (`repo_view`, `file_read`, all
+  `search_*`, `run_watch`) ask; writes (`pr_*`, `push`) ask, and `gh`'s own auth
+  is the credential boundary — XCli stores no GitHub token.
+- **`git`** — already available to the model through the `bash` tool, and XCli
+  has `internal/diff` for parsing. No separate `git` tool is added: a dedicated
+  one would duplicate a shell the agent already has, and oh-my-pi reached the
+  same conclusion by keeping git operations in its native layer and exposing Git
+  through `gh` plus `bash`. What *is* added is git *awareness*: the checkpoints
+  feature detects a repo and uses `git stash` for its snapshot, and `enter_worktree`
+  / `exit_worktree` are the only git verbs that become tools, because they change
+  session state rather than just running a command.
+- **Any other CLI on PATH** becomes available through the custom-tools
+  mechanism (v0.0.4), which is the general answer to "and tools like these":
+  `xcli tool add jira_search --command jira --args ...` wraps any installed CLI
+  without XCli shipping a first-party integration for it.
 
 ## What's left to the builder
 
