@@ -72,6 +72,36 @@ XCli looks for configuration in the following locations:
 - `$XDG_CONFIG_HOME/xcli/.xcli.json`
 - `./.xcli.json` (local directory)
 
+### CLI settings and extra config
+
+Keybindings live in `~/.config/xcli/cli.json` (or `$XDG_CONFIG_HOME/xcli/cli.json`) — this file is separate from `.xcli.json`:
+
+```json
+{
+  "keybinds": {
+    "quit": ["ctrl+c"],
+    "models": ["ctrl+o", "ctrl+m"],
+    "bypass": "ctrl+b"
+  }
+}
+```
+
+IDs: `quit`, `help`, `switch_session`, `commands`, `filepicker`, `models`, `thinking`, `bypass`, `switch_theme`, `logs`. `XCLI_CLI_CONFIG_CONTENT` can override it inline with JSON.
+
+`.xcli.json` also accepts:
+
+| Key | Meaning |
+| --- | --- |
+| `env` | Extra environment variables set before provider setup |
+| `model` | Default coder model ID (unless `agents.coder.model` is set) |
+| `defaultAgent` | Default agent name (`coder`) |
+| `formatter` | `{ "command": "...", "enabled": true }` formatter hint |
+| `outputStyle` | Preferred response style |
+| `statusline` | `{ "enabled": true, "format": "{model} / {effort}" }` — placeholders `{model}`, `{effort}`, `{theme}`, `{session}` |
+| `customThemes` | Named color palettes, e.g. `"mytheme": { "primary": "#ff0000", "text": { "dark": "#eee", "light": "#111" } }` |
+
+Custom themes appear in the theme picker (Ctrl+T) and can be selected with `tui.theme`.
+
 ### Auto Compact Feature
 
 XCli includes an auto compact feature that automatically summarizes your conversation when it approaches the model's context window limit. When enabled (default setting), this feature:

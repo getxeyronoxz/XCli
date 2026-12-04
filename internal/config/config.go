@@ -91,6 +91,18 @@ type ShellConfig struct {
 	Args []string `json:"args,omitempty"`
 }
 
+// FormatterConfig defines an optional formatter command for agents to use.
+type FormatterConfig struct {
+	Command string `json:"command,omitempty"`
+	Enabled bool   `json:"enabled,omitempty"`
+}
+
+// StatuslineConfig controls the optional custom status line.
+type StatuslineConfig struct {
+	Enabled bool   `json:"enabled,omitempty"`
+	Format  string `json:"format,omitempty"`
+}
+
 // Config is the main configuration structure for the application.
 type Config struct {
 	Data            Data                              `json:"data"`
@@ -106,6 +118,13 @@ type Config struct {
 	TUI             TUIConfig                         `json:"tui"`
 	Shell           ShellConfig                       `json:"shell,omitempty"`
 	AutoCompact     bool                              `json:"autoCompact,omitempty"`
+	Env             map[string]string                 `json:"env,omitempty"`
+	Model           string                            `json:"model,omitempty"`
+	DefaultAgent    string                            `json:"defaultAgent,omitempty"`
+	Formatter       FormatterConfig                   `json:"formatter,omitempty"`
+	OutputStyle     string                            `json:"outputStyle,omitempty"`
+	Statusline      StatuslineConfig                  `json:"statusline,omitempty"`
+	CustomThemes    map[string]map[string]any         `json:"customThemes,omitempty"`
 }
 
 // Application constants
@@ -158,6 +177,8 @@ func Load(workingDir string, debug bool) (*Config, error) {
 	// Load and merge local config
 	mergeLocalConfig(workingDir)
 
+	applyEnv()
+
 	setProviderDefaults()
 
 	// Apply configuration to the struct
@@ -167,6 +188,7 @@ func Load(workingDir string, debug bool) (*Config, error) {
 
 	applyDefaultValues()
 	registerCustomProviders()
+	applyUserDefaults()
 	defaultLevel := slog.LevelInfo
 	if cfg.Debug {
 		defaultLevel = slog.LevelDebug
@@ -224,6 +246,34 @@ func Load(workingDir string, debug bool) (*Config, error) {
 		MaxTokens: 80,
 	}
 	return cfg, nil
+}
+
+// applyEnv sets extra environment variables from config before provider defaults run.
+func applyEnv() {
+	for key, value := range viper.GetStringMapString("env") {
+		if key != "" && os.Getenv(key) == "" {
+			_ = os.Setenv(key, value)
+		}
+	}
+}
+
+// applyUserDefaults applies top-level model and agent defaults from config.
+func applyUserDefaults() {
+	if cfg == nil {
+		return
+	}
+	if cfg.Model != "" && !viper.InConfig("agents.coder.model") {
+		if coder, ok := cfg.Agents[AgentCoder]; ok {
+			coder.Model = models.ModelID(cfg.Model)
+			if modelInfo, exists := models.SupportedModels[coder.Model]; exists && modelInfo.DefaultMaxTokens > 0 {
+				coder.MaxTokens = modelInfo.DefaultMaxTokens
+			}
+			cfg.Agents[AgentCoder] = coder
+		}
+	}
+	if cfg.DefaultAgent == "" {
+		cfg.DefaultAgent = string(AgentCoder)
+	}
 }
 
 // registerCustomProviders makes user-defined OpenAI-compatible providers available

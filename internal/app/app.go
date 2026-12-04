@@ -86,6 +86,7 @@ func New(ctx context.Context, conn *sql.DB) (*App, error) {
 
 // initTheme sets the application theme based on the configuration
 func (app *App) initTheme() {
+	theme.LoadCustomThemes()
 	cfg := config.Get()
 	if cfg == nil || cfg.TUI.Theme == "" {
 		return // Use default theme

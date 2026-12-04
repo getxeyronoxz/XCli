@@ -46,6 +46,40 @@ const (
 	quitKey = "q"
 )
 
+func applyKeybinds(k *keyMap) {
+	for name, keys := range config.CLIKeybinds() {
+		var binding *key.Binding
+		switch name {
+		case "quit":
+			binding = &k.Quit
+		case "help":
+			binding = &k.Help
+		case "switch_session":
+			binding = &k.SwitchSession
+		case "commands":
+			binding = &k.Commands
+		case "filepicker":
+			binding = &k.Filepicker
+		case "models":
+			binding = &k.Models
+		case "thinking":
+			binding = &k.Thinking
+		case "bypass":
+			binding = &k.Bypass
+		case "switch_theme":
+			binding = &k.SwitchTheme
+		case "logs":
+			binding = &k.Logs
+		}
+		if binding == nil {
+			continue
+		}
+		binding.SetKeys(keys...)
+		help := binding.Help()
+		binding.SetHelp(strings.Join(keys, "/"), help.Desc)
+	}
+}
+
 var keys = keyMap{
 	Logs: key.NewBinding(
 		key.WithKeys("ctrl+l"),
@@ -93,6 +127,10 @@ var keys = keyMap{
 		key.WithKeys("ctrl+t"),
 		key.WithHelp("ctrl+t", "switch theme"),
 	),
+}
+
+func init() {
+	applyKeybinds(&keys)
 }
 
 var helpEsc = key.NewBinding(

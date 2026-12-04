@@ -120,6 +120,56 @@ func generateSchema() map[string]any {
 	}
 
 	// Add MCP servers
+	schema["properties"].(map[string]any)["env"] = map[string]any{
+		"type":                 "object",
+		"description":          "Extra environment variables applied before provider setup",
+		"additionalProperties": map[string]any{"type": "string"},
+	}
+
+	schema["properties"].(map[string]any)["model"] = map[string]any{
+		"type":        "string",
+		"description": "Default model ID for the coder agent",
+	}
+
+	schema["properties"].(map[string]any)["defaultAgent"] = map[string]any{
+		"type":        "string",
+		"description": "Default agent name (currently coder)",
+		"default":     "coder",
+	}
+
+	schema["properties"].(map[string]any)["formatter"] = map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"command": map[string]any{"type": "string", "description": "Formatter command for agents to use"},
+			"enabled": map[string]any{"type": "boolean", "default": false},
+		},
+	}
+
+	schema["properties"].(map[string]any)["outputStyle"] = map[string]any{
+		"type":        "string",
+		"description": "Preferred response style",
+	}
+
+	schema["properties"].(map[string]any)["statusline"] = map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"enabled": map[string]any{"type": "boolean", "default": false},
+			"format": map[string]any{
+				"type":        "string",
+				"description": "Status line template with {model}, {effort}, {theme}, {session}",
+			},
+		},
+	}
+
+	schema["properties"].(map[string]any)["customThemes"] = map[string]any{
+		"type":        "object",
+		"description": "User-defined color palettes; keys map to BaseTheme color names",
+		"additionalProperties": map[string]any{
+			"type":                 "object",
+			"additionalProperties": map[string]any{},
+		},
+	}
+
 	schema["properties"].(map[string]any)["mcpServers"] = map[string]any{
 		"type":        "object",
 		"description": "Model Control Protocol server configurations",

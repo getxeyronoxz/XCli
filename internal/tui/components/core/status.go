@@ -116,13 +116,37 @@ func formatTokensAndCost(tokens, contextWindow int64, cost float64) string {
 	return fmt.Sprintf("Context: %s, Cost: %s", formattedTokens, formattedCost)
 }
 
+func renderStatusline(sessionID string) string {
+	cfg := config.Get()
+	if cfg == nil || !cfg.Statusline.Enabled || cfg.Statusline.Format == "" {
+		return ""
+	}
+	agentCfg := cfg.Agents[config.AgentCoder]
+	modelName := models.SupportedModels[agentCfg.Model].Name
+	effort := agentCfg.ReasoningEffort
+	if effort == "" {
+		effort = "off"
+	}
+	shortSession := sessionID
+	if len(shortSession) > 8 {
+		shortSession = shortSession[:8]
+	}
+	replacer := strings.NewReplacer(
+		"{model}", modelName,
+		"{effort}", effort,
+		"{theme}", cfg.TUI.Theme,
+		"{session}", shortSession,
+	)
+	return replacer.Replace(cfg.Statusline.Format) + " "
+}
+
 func (m statusCmp) View() string {
 	t := theme.CurrentTheme()
 	modelID := config.Get().Agents[config.AgentCoder].Model
 	model := models.SupportedModels[modelID]
 
 	// Initialize the help widget
-	status := getHelpWidget()
+	status := renderStatusline(m.session.ID) + getHelpWidget()
 
 	tokenInfoWidth := 0
 	if m.session.ID != "" {
