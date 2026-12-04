@@ -3,7 +3,10 @@ package version
 import "runtime/debug"
 
 // Build-time parameters set via -ldflags
-var Version = "unknown"
+var Version = "v0.0.0"
+
+// Codename for this release line.
+const Codename = "XX1"
 
 // A user may install pug using `go install github.com/getxeyronoxz/xcli@latest`.
 // without -ldflags, in which case the version above is unset. As a workaround
