@@ -8,9 +8,9 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
-	"github.com/getxeyronoxz/xcli/internal/llm/models"
-	"github.com/getxeyronoxz/xcli/internal/llm/tools"
+	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/llm/models"
+	"github.com/getxeyronoxz/XCli/internal/llm/tools"
 )
 
 func CoderPrompt(provider models.ModelProvider) string {

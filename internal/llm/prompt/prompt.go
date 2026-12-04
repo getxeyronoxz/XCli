@@ -7,9 +7,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
-	"github.com/getxeyronoxz/xcli/internal/llm/models"
-	"github.com/getxeyronoxz/xcli/internal/logging"
+	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/llm/models"
+	"github.com/getxeyronoxz/XCli/internal/logging"
 )
 
 func GetAgentPrompt(agentName config.AgentName, provider models.ModelProvider) string {

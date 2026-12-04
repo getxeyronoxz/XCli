@@ -4,11 +4,11 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/getxeyronoxz/xcli/internal/session"
-	"github.com/getxeyronoxz/xcli/internal/tui/layout"
-	"github.com/getxeyronoxz/xcli/internal/tui/styles"
-	"github.com/getxeyronoxz/xcli/internal/tui/theme"
-	"github.com/getxeyronoxz/xcli/internal/tui/util"
+	"github.com/getxeyronoxz/XCli/internal/session"
+	"github.com/getxeyronoxz/XCli/internal/tui/layout"
+	"github.com/getxeyronoxz/XCli/internal/tui/styles"
+	"github.com/getxeyronoxz/XCli/internal/tui/theme"
+	"github.com/getxeyronoxz/XCli/internal/tui/util"
 )
 
 // SessionSelectedMsg is sent when a session is selected
@@ -108,7 +108,7 @@ func (s *sessionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (s *sessionDialogCmp) View() string {
 	t := theme.CurrentTheme()
 	baseStyle := styles.BaseStyle()
-	
+
 	if len(s.sessions) == 0 {
 		return baseStyle.Padding(1, 2).
 			Border(lipgloss.RoundedBorder()).

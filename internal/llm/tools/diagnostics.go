@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/getxeyronoxz/xcli/internal/lsp"
-	"github.com/getxeyronoxz/xcli/internal/lsp/protocol"
+	"github.com/getxeyronoxz/XCli/internal/lsp"
+	"github.com/getxeyronoxz/XCli/internal/lsp/protocol"
 )
 
 type DiagnosticsParams struct {

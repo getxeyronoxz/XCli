@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/getxeyronoxz/xcli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/config"
 )
 
 type jsonTheme struct {

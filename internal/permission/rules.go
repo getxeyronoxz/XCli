@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/config"
 )
 
 type permissionRule struct {

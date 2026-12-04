@@ -4,9 +4,9 @@ import (
 	"context"
 	"database/sql"
 
+	"github.com/getxeyronoxz/XCli/internal/db"
+	"github.com/getxeyronoxz/XCli/internal/pubsub"
 	"github.com/google/uuid"
-	"github.com/getxeyronoxz/xcli/internal/db"
-	"github.com/getxeyronoxz/xcli/internal/pubsub"
 )
 
 type Session struct {

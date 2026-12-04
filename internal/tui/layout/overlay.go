@@ -5,12 +5,12 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	chAnsi "github.com/charmbracelet/x/ansi"
+	"github.com/getxeyronoxz/XCli/internal/tui/styles"
+	"github.com/getxeyronoxz/XCli/internal/tui/theme"
+	"github.com/getxeyronoxz/XCli/internal/tui/util"
 	"github.com/muesli/ansi"
 	"github.com/muesli/reflow/truncate"
 	"github.com/muesli/termenv"
-	"github.com/getxeyronoxz/xcli/internal/tui/styles"
-	"github.com/getxeyronoxz/xcli/internal/tui/theme"
-	"github.com/getxeyronoxz/xcli/internal/tui/util"
 )
 
 // Most of this code is borrowed from

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/getxeyronoxz/xcli/internal/llm/models"
+	"github.com/getxeyronoxz/XCli/internal/llm/models"
 )
 
 type MessageRole string

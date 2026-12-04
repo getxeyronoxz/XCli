@@ -7,8 +7,8 @@ import (
 	"sync"
 
 	"github.com/alecthomas/chroma/v2/styles"
-	"github.com/getxeyronoxz/xcli/internal/config"
-	"github.com/getxeyronoxz/xcli/internal/logging"
+	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/logging"
 )
 
 // Manager handles theme registration, selection, and retrieval.

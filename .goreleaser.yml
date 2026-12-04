@@ -1,42 +1,63 @@
 version: 2
+
 project_name: xcli
-before:
-  hooks:
+
+metadata:
+  mod_timestamp: "{{ .CommitTimestamp }}"
+
 builds:
-  - env:
+  - id: xcli
+    main: ./main.go
+    binary: xcli
+    env:
       - CGO_ENABLED=0
     goos:
       - linux
       - darwin
+      - windows
     goarch:
       - amd64
       - arm64
     ldflags:
-      - -s -w -X github.com/getxeyronoxz/xcli/internal/version.Version={{.Version}}
-    main: ./main.go
+      - -s -w
+      - -X github.com/getxeyronoxz/XCli/internal/version.Version={{.Version}}
+      - -X github.com/getxeyronoxz/XCli/internal/version.Codename=XX1
 
 archives:
-  - format: tar.gz
+  - id: xcli
+    ids:
+      - xcli
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
     name_template: >-
       xcli-
       {{- if eq .Os "darwin" }}mac-
       {{- else if eq .Os "windows" }}windows-
       {{- else if eq .Os "linux" }}linux-{{end}}
       {{- if eq .Arch "amd64" }}x86_64
-      {{- else if eq .Arch "#86" }}i386
       {{- else }}{{ .Arch }}{{ end }}
-      {{- if .Arm }}v{{ .Arm }}{{ end }}
-    format_overrides:
-      - goos: windows
-        format: zip
+    files:
+      - README.md
+      - LICENSE
+
 checksum:
   name_template: "checksums.txt"
+
 snapshot:
-  name_template: "0.0.0-{{ .Timestamp }}"
+  version_template: "0.0.0-{{ .Timestamp }}"
+
+release:
+  prerelease: auto
+
 aurs:
-  - name: xcli
-    homepage: "https://github.com/getxeyronoxz/xcli"
-    description: "terminal based agent that can build anything"
+  - name: xcli-bin
+    skip_upload: "{{ not .Env.AUR_KEY }}"
+    homepage: "https://github.com/getxeyronoxz/XCli"
+    description: "Terminal-based AI coding assistant"
     maintainers:
       - "getxeyronoxz <noreply@github.com>"
     license: "MIT"
@@ -48,18 +69,33 @@ aurs:
       - xcli
     package: |-
       install -Dm755 ./xcli "${pkgdir}/usr/bin/xcli"
-brews:
-  - repository:
+
+homebrew_casks:
+  - name: xcli
+    description: "Terminal-based AI coding assistant"
+    homepage: "https://github.com/getxeyronoxz/XCli"
+    license: "MIT"
+    binaries:
+      - xcli
+    skip_upload: "{{ not .Env.HOMEBREW_GITHUB_TOKEN }}"
+    repository:
       owner: getxeyronoxz
       name: homebrew-tap
+      branch: main
+      token: "{{ .Env.HOMEBREW_GITHUB_TOKEN }}"
+
 nfpms:
-  - maintainer: getxeyronoxz
-    description: terminal based agent that can build anything
+  - id: xcli
+    maintainer: getxeyronoxz
+    description: Terminal-based AI coding assistant
+    homepage: https://github.com/getxeyronoxz/XCli
+    license: MIT
+    bindir: /usr/bin
     formats:
       - deb
       - rpm
     file_name_template: >-
-      {{ .ProjectName }}-
+      {{ .ProjectName }}-{{ .Version }}-
       {{- if eq .Os "darwin" }}mac
       {{- else }}{{ .Os }}{{ end }}-{{ .Arch }}
 

@@ -13,17 +13,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
-	"github.com/getxeyronoxz/xcli/internal/db"
-	"github.com/getxeyronoxz/xcli/internal/format"
-	"github.com/getxeyronoxz/xcli/internal/history"
-	"github.com/getxeyronoxz/xcli/internal/llm/agent"
-	"github.com/getxeyronoxz/xcli/internal/logging"
-	"github.com/getxeyronoxz/xcli/internal/lsp"
-	"github.com/getxeyronoxz/xcli/internal/message"
-	"github.com/getxeyronoxz/xcli/internal/permission"
-	"github.com/getxeyronoxz/xcli/internal/session"
-	"github.com/getxeyronoxz/xcli/internal/tui/theme"
+	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/db"
+	"github.com/getxeyronoxz/XCli/internal/format"
+	"github.com/getxeyronoxz/XCli/internal/history"
+	"github.com/getxeyronoxz/XCli/internal/llm/agent"
+	"github.com/getxeyronoxz/XCli/internal/logging"
+	"github.com/getxeyronoxz/XCli/internal/lsp"
+	"github.com/getxeyronoxz/XCli/internal/message"
+	"github.com/getxeyronoxz/XCli/internal/permission"
+	"github.com/getxeyronoxz/XCli/internal/session"
+	"github.com/getxeyronoxz/XCli/internal/tui/theme"
 )
 
 type App struct {

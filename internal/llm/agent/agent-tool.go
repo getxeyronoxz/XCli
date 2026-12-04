@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
-	"github.com/getxeyronoxz/xcli/internal/llm/tools"
-	"github.com/getxeyronoxz/xcli/internal/lsp"
-	"github.com/getxeyronoxz/xcli/internal/message"
-	"github.com/getxeyronoxz/xcli/internal/session"
+	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/llm/tools"
+	"github.com/getxeyronoxz/XCli/internal/lsp"
+	"github.com/getxeyronoxz/XCli/internal/message"
+	"github.com/getxeyronoxz/XCli/internal/session"
 )
 
 type agentTool struct {

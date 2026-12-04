@@ -6,10 +6,10 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/getxeyronoxz/xcli/internal/tui/layout"
-	"github.com/getxeyronoxz/xcli/internal/tui/styles"
-	"github.com/getxeyronoxz/xcli/internal/tui/theme"
-	"github.com/getxeyronoxz/xcli/internal/tui/util"
+	"github.com/getxeyronoxz/XCli/internal/tui/layout"
+	"github.com/getxeyronoxz/XCli/internal/tui/styles"
+	"github.com/getxeyronoxz/XCli/internal/tui/theme"
+	"github.com/getxeyronoxz/XCli/internal/tui/util"
 )
 
 const question = "Are you sure you want to quit?"
@@ -84,7 +84,7 @@ func (q *quitDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (q *quitDialogCmp) View() string {
 	t := theme.CurrentTheme()
 	baseStyle := styles.BaseStyle()
-	
+
 	yesStyle := baseStyle
 	noStyle := baseStyle
 	spacerStyle := baseStyle.Background(t.Background())

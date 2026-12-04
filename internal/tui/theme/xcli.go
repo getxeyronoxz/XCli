@@ -274,4 +274,3 @@ func init() {
 	// Register the XCli theme with the theme manager
 	RegisterTheme("xcli", NewXCliTheme())
 }
-

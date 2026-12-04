@@ -8,13 +8,13 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/getxeyronoxz/xcli/internal/config"
-	"github.com/getxeyronoxz/xcli/internal/diff"
-	"github.com/getxeyronoxz/xcli/internal/history"
-	"github.com/getxeyronoxz/xcli/internal/pubsub"
-	"github.com/getxeyronoxz/xcli/internal/session"
-	"github.com/getxeyronoxz/xcli/internal/tui/styles"
-	"github.com/getxeyronoxz/xcli/internal/tui/theme"
+	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/diff"
+	"github.com/getxeyronoxz/XCli/internal/history"
+	"github.com/getxeyronoxz/XCli/internal/pubsub"
+	"github.com/getxeyronoxz/XCli/internal/session"
+	"github.com/getxeyronoxz/XCli/internal/tui/styles"
+	"github.com/getxeyronoxz/XCli/internal/tui/theme"
 )
 
 type sidebarCmp struct {

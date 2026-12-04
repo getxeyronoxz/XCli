@@ -3,7 +3,7 @@ package config
 import (
 	"testing"
 
-	"github.com/getxeyronoxz/xcli/internal/llm/models"
+	"github.com/getxeyronoxz/XCli/internal/llm/models"
 )
 
 func TestRegisterCustomProviders(t *testing.T) {

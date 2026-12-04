@@ -5,9 +5,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/getxeyronoxz/xcli/internal/tui/styles"
-	"github.com/getxeyronoxz/xcli/internal/tui/theme"
-	"github.com/getxeyronoxz/xcli/internal/tui/util"
+	"github.com/getxeyronoxz/XCli/internal/tui/styles"
+	"github.com/getxeyronoxz/XCli/internal/tui/theme"
+	"github.com/getxeyronoxz/XCli/internal/tui/util"
 )
 
 // InitDialogCmp is a component that asks the user if they want to initialize the project.
@@ -95,7 +95,7 @@ func (m InitDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m InitDialogCmp) View() string {
 	t := theme.CurrentTheme()
 	baseStyle := styles.BaseStyle()
-	
+
 	// Calculate width needed for content
 	maxWidth := 60 // Width for explanation text
 

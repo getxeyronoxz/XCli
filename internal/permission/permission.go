@@ -6,8 +6,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
-	"github.com/getxeyronoxz/xcli/internal/pubsub"
+	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/pubsub"
 	"github.com/google/uuid"
 )
 

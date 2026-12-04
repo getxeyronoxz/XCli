@@ -8,8 +8,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
-	"github.com/getxeyronoxz/xcli/internal/logging"
+	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/logging"
 )
 
 // Write writes an LSP message to the given writer

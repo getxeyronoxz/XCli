@@ -4,7 +4,7 @@ package lsp
 import (
 	"context"
 
-	"github.com/getxeyronoxz/xcli/internal/lsp/protocol"
+	"github.com/getxeyronoxz/XCli/internal/lsp/protocol"
 )
 
 // Implementation sends a textDocument/implementation request to the LSP server.

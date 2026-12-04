@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
-	"github.com/getxeyronoxz/xcli/internal/llm/tools/shell"
-	"github.com/getxeyronoxz/xcli/internal/permission"
+	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/llm/tools/shell"
+	"github.com/getxeyronoxz/XCli/internal/permission"
 )
 
 type BashParams struct {

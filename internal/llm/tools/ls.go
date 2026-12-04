@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/config"
 )
 
 type LSParams struct {

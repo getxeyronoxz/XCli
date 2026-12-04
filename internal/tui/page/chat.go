@@ -7,14 +7,14 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/getxeyronoxz/xcli/internal/app"
-	"github.com/getxeyronoxz/xcli/internal/completions"
-	"github.com/getxeyronoxz/xcli/internal/message"
-	"github.com/getxeyronoxz/xcli/internal/session"
-	"github.com/getxeyronoxz/xcli/internal/tui/components/chat"
-	"github.com/getxeyronoxz/xcli/internal/tui/components/dialog"
-	"github.com/getxeyronoxz/xcli/internal/tui/layout"
-	"github.com/getxeyronoxz/xcli/internal/tui/util"
+	"github.com/getxeyronoxz/XCli/internal/app"
+	"github.com/getxeyronoxz/XCli/internal/completions"
+	"github.com/getxeyronoxz/XCli/internal/message"
+	"github.com/getxeyronoxz/XCli/internal/session"
+	"github.com/getxeyronoxz/XCli/internal/tui/components/chat"
+	"github.com/getxeyronoxz/XCli/internal/tui/components/dialog"
+	"github.com/getxeyronoxz/XCli/internal/tui/layout"
+	"github.com/getxeyronoxz/XCli/internal/tui/util"
 )
 
 var ChatPage PageID = "chat"
@@ -76,7 +76,7 @@ func (p *chatPage) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if p.app.CoderAgent.IsBusy() {
 			return p, util.ReportWarn("Agent is busy, please wait before executing a command...")
 		}
-		
+
 		// Process the command content with arguments if any
 		content := msg.Content
 		if msg.Args != nil {
@@ -86,7 +86,7 @@ func (p *chatPage) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				content = strings.ReplaceAll(content, placeholder, value)
 			}
 		}
-		
+
 		// Handle custom command execution
 		cmd := p.sendMessage(content, nil)
 		if cmd != nil {

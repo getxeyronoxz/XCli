@@ -2,7 +2,7 @@ package styles
 
 import (
 	"github.com/charmbracelet/lipgloss"
-	"github.com/getxeyronoxz/xcli/internal/tui/theme"
+	"github.com/getxeyronoxz/XCli/internal/tui/theme"
 )
 
 var (

@@ -40,15 +40,15 @@ INSTALL_DIR=$HOME/.xcli/bin
 mkdir -p "$INSTALL_DIR"
 
 if [ -z "$requested_version" ]; then
-    url="https://github.com/getxeyronoxz/xcli/releases/latest/download/$filename"
-    specific_version=$(curl -s https://api.github.com/repos/github.com/getxeyronoxz/xcli/xcli/releases/latest | awk -F'"' '/"tag_name": "/ {gsub(/^v/, "", $4); print $4}')
+    url="https://github.com/getxeyronoxz/XCli/releases/latest/download/$filename"
+    specific_version=$(curl -s https://api.github.com/repos/getxeyronoxz/XCli/releases/latest | awk -F'"' '/"tag_name": "/ {gsub(/^v/, "", $4); print $4}')
 
     if [[ $? -ne 0 ]]; then
         echo "${RED}Failed to fetch version information${NC}"
         exit 1
     fi
 else
-    url="https://github.com/getxeyronoxz/xcli/releases/download/v${requested_version}/$filename"
+    url="https://github.com/getxeyronoxz/XCli/releases/download/v${requested_version}/$filename"
     specific_version=$requested_version
 fi
 
@@ -68,13 +68,10 @@ print_message() {
 
 check_version() {
     if command -v xcli >/dev/null 2>&1; then
-        xcli_path=$(which xcli)
-
-
-        ## TODO: check if version is installed
-        # installed_version=$(xcli version)
-        installed_version="0.0.1"
-        installed_version=$(echo $installed_version | awk '{print $2}')
+        installed_version=$(xcli -v 2>/dev/null | head -n1 | awk '{print $1}' | sed 's/^v//')
+        if [[ -z "$installed_version" ]]; then
+            return
+        fi
 
         if [[ "$installed_version" != "$specific_version" ]]; then
             print_message info "Installed version: ${YELLOW}$installed_version."

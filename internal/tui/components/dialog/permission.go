@@ -8,13 +8,13 @@ import (
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/getxeyronoxz/xcli/internal/diff"
-	"github.com/getxeyronoxz/xcli/internal/llm/tools"
-	"github.com/getxeyronoxz/xcli/internal/permission"
-	"github.com/getxeyronoxz/xcli/internal/tui/layout"
-	"github.com/getxeyronoxz/xcli/internal/tui/styles"
-	"github.com/getxeyronoxz/xcli/internal/tui/theme"
-	"github.com/getxeyronoxz/xcli/internal/tui/util"
+	"github.com/getxeyronoxz/XCli/internal/diff"
+	"github.com/getxeyronoxz/XCli/internal/llm/tools"
+	"github.com/getxeyronoxz/XCli/internal/permission"
+	"github.com/getxeyronoxz/XCli/internal/tui/layout"
+	"github.com/getxeyronoxz/XCli/internal/tui/styles"
+	"github.com/getxeyronoxz/XCli/internal/tui/theme"
+	"github.com/getxeyronoxz/XCli/internal/tui/util"
 )
 
 type PermissionAction string

@@ -8,7 +8,7 @@ var Version = "v0.0.0"
 // Codename for this release line.
 const Codename = "XX1"
 
-// A user may install pug using `go install github.com/getxeyronoxz/xcli@latest`.
+// A user may install pug using `go install github.com/getxeyronoxz/XCli@latest`.
 // without -ldflags, in which case the version above is unset. As a workaround
 // we use the embedded build version that *is* set when using `go install` (and
 // is only set for `go install` and not for `go build`).

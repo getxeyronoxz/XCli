@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
-	"github.com/getxeyronoxz/xcli/internal/diff"
-	"github.com/getxeyronoxz/xcli/internal/history"
-	"github.com/getxeyronoxz/xcli/internal/logging"
-	"github.com/getxeyronoxz/xcli/internal/lsp"
-	"github.com/getxeyronoxz/xcli/internal/permission"
+	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/diff"
+	"github.com/getxeyronoxz/XCli/internal/history"
+	"github.com/getxeyronoxz/XCli/internal/logging"
+	"github.com/getxeyronoxz/XCli/internal/lsp"
+	"github.com/getxeyronoxz/XCli/internal/permission"
 )
 
 type PatchParams struct {

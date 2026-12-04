@@ -7,12 +7,12 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/table"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/getxeyronoxz/xcli/internal/logging"
-	"github.com/getxeyronoxz/xcli/internal/pubsub"
-	"github.com/getxeyronoxz/xcli/internal/tui/layout"
-	"github.com/getxeyronoxz/xcli/internal/tui/styles"
-	"github.com/getxeyronoxz/xcli/internal/tui/theme"
-	"github.com/getxeyronoxz/xcli/internal/tui/util"
+	"github.com/getxeyronoxz/XCli/internal/logging"
+	"github.com/getxeyronoxz/XCli/internal/pubsub"
+	"github.com/getxeyronoxz/XCli/internal/tui/layout"
+	"github.com/getxeyronoxz/XCli/internal/tui/styles"
+	"github.com/getxeyronoxz/XCli/internal/tui/theme"
+	"github.com/getxeyronoxz/XCli/internal/tui/util"
 )
 
 type TableComponent interface {

@@ -3,10 +3,10 @@ package lsp
 import (
 	"encoding/json"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
-	"github.com/getxeyronoxz/xcli/internal/logging"
-	"github.com/getxeyronoxz/xcli/internal/lsp/protocol"
-	"github.com/getxeyronoxz/xcli/internal/lsp/util"
+	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/logging"
+	"github.com/getxeyronoxz/XCli/internal/lsp/protocol"
+	"github.com/getxeyronoxz/XCli/internal/lsp/util"
 )
 
 // Requests

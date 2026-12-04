@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/bmatcuk/doublestar/v4"
-	"github.com/getxeyronoxz/xcli/internal/logging"
+	"github.com/getxeyronoxz/XCli/internal/logging"
 )
 
 var (
@@ -81,7 +81,7 @@ func SkipHidden(path string) bool {
 	}
 
 	commonIgnoredDirs := map[string]bool{
-		".xcli":        true,
+		".xcli":            true,
 		"node_modules":     true,
 		"vendor":           true,
 		"dist":             true,

@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/getxeyronoxz/xcli/internal/config"
-	"github.com/getxeyronoxz/xcli/internal/fileutil"
+	"github.com/getxeyronoxz/XCli/internal/config"
+	"github.com/getxeyronoxz/XCli/internal/fileutil"
 )
 
 type GrepParams struct {
