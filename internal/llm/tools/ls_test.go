@@ -289,10 +289,10 @@ func TestShouldSkip(t *testing.T) {
 
 func TestCreateFileTree(t *testing.T) {
 	paths := []string{
-		"/path/to/file1.txt",
-		"/path/to/dir1/file2.txt",
-		"/path/to/dir1/subdir/file3.txt",
-		"/path/to/dir2/file4.txt",
+		filepath.FromSlash("/path/to/file1.txt"),
+		filepath.FromSlash("/path/to/dir1/file2.txt"),
+		filepath.FromSlash("/path/to/dir1/subdir/file3.txt"),
+		filepath.FromSlash("/path/to/dir2/file4.txt"),
 	}
 
 	tree := createFileTree(paths)
@@ -362,13 +362,14 @@ func TestPrintTree(t *testing.T) {
 
 	result := printTree(tree, "/root")
 
-	// Check the output format
-	assert.Contains(t, result, "- /root/")
-	assert.Contains(t, result, "  - dir1/")
-	assert.Contains(t, result, "    - file1.txt")
-	assert.Contains(t, result, "    - subdir/")
-	assert.Contains(t, result, "      - file2.txt")
-	assert.Contains(t, result, "  - file3.txt")
+	// Normalize for cross-platform comparison
+	normalized := filepath.ToSlash(result)
+	assert.Contains(t, normalized, "- /root/")
+	assert.Contains(t, normalized, "  - dir1/")
+	assert.Contains(t, normalized, "    - file1.txt")
+	assert.Contains(t, normalized, "    - subdir/")
+	assert.Contains(t, normalized, "      - file2.txt")
+	assert.Contains(t, normalized, "  - file3.txt")
 }
 
 func TestListDirectory(t *testing.T) {

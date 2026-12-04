@@ -56,13 +56,81 @@ func paramValue(opts CreatePermissionRequest) string {
 }
 
 func bashParts(command string) []string {
-	return strings.FieldsFunc(command, func(r rune) bool {
-		switch r {
-		case ';', '|', '&', '\n':
-			return true
+	// Parse the command into parts, respecting shell quoting and command substitution
+	// This is a simplified parser that handles: quoted strings, command substitution $(...), backticks `...`
+	var parts []string
+	var current strings.Builder
+	inSingleQuote := false
+	inDoubleQuote := false
+	inCommandSub := 0 // depth of $(...)
+	inBacktick := false
+	escaped := false
+
+	for i := 0; i < len(command); i++ {
+		c := command[i]
+
+		if escaped {
+			current.WriteByte(c)
+			escaped = false
+			continue
 		}
-		return false
-	})
+
+		if c == '\\' && !inSingleQuote {
+			escaped = true
+			continue
+		}
+
+		if c == '\'' && !inDoubleQuote && !inBacktick && inCommandSub == 0 {
+			inSingleQuote = !inSingleQuote
+			current.WriteByte(c)
+			continue
+		}
+
+		if c == '"' && !inSingleQuote && !inBacktick && inCommandSub == 0 {
+			inDoubleQuote = !inDoubleQuote
+			current.WriteByte(c)
+			continue
+		}
+
+		if c == '`' && !inSingleQuote && !inDoubleQuote && inCommandSub == 0 {
+			inBacktick = !inBacktick
+			current.WriteByte(c)
+			continue
+		}
+
+		if c == '$' && i+1 < len(command) && command[i+1] == '(' && !inSingleQuote && !inDoubleQuote && !inBacktick {
+			inCommandSub++
+			current.WriteByte(c)
+			continue
+		}
+
+		if c == ')' && inCommandSub > 0 && !inSingleQuote && !inDoubleQuote && !inBacktick {
+			inCommandSub--
+			current.WriteByte(c)
+			continue
+		}
+
+		if (c == ';' || c == '|' || c == '&' || c == '\n') && !inSingleQuote && !inDoubleQuote && inCommandSub == 0 && !inBacktick {
+			part := strings.TrimSpace(current.String())
+			if part != "" {
+				parts = append(parts, part)
+			}
+			current.Reset()
+			continue
+		}
+
+		current.WriteByte(c)
+	}
+
+	part := strings.TrimSpace(current.String())
+	if part != "" {
+		parts = append(parts, part)
+	}
+
+	if len(parts) == 0 {
+		return []string{command}
+	}
+	return parts
 }
 
 func ruleMatches(rule permissionRule, tool, value, path string) bool {

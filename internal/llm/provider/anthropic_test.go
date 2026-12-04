@@ -189,6 +189,104 @@ func TestAnthropicStreamEvents(t *testing.T) {
 	}
 }
 
+func TestAnthropicStreamCompleteReportsToolCalls(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher, _ := w.(http.Flusher)
+		events := []string{
+			`{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"bash","input":{}}}`,
+			`{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"command\":\"ls\"}"}}`,
+			`{"type":"content_block_stop","index":0}`,
+			`{"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"input_tokens":5,"output_tokens":9}}`,
+			`{"type":"message_stop"}`,
+		}
+		for _, event := range events {
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", "message", event)
+			if flusher != nil {
+				flusher.Flush()
+			}
+		}
+	}))
+	defer server.Close()
+
+	client := testAnthropicClient(t, server)
+
+	messages := []message.Message{
+		{Role: message.User, Parts: []message.ContentPart{message.TextContent{Text: "run ls"}}},
+	}
+
+	var complete *ProviderResponse
+	for event := range client.stream(context.Background(), messages, []tools.BaseTool{}) {
+		if event.Type == EventComplete {
+			complete = event.Response
+		}
+		if event.Type == EventError {
+			t.Fatalf("unexpected error event: %v", event.Error)
+		}
+	}
+
+	if complete == nil {
+		t.Fatal("expected a complete event")
+	}
+	if len(complete.ToolCalls) != 1 {
+		t.Fatalf("complete tool calls = %d, want 1: %+v", len(complete.ToolCalls), complete.ToolCalls)
+	}
+	call := complete.ToolCalls[0]
+	if call.ID != "toolu_1" {
+		t.Fatalf("tool call id = %q, want %q", call.ID, "toolu_1")
+	}
+	if call.Name != "bash" {
+		t.Fatalf("tool call name = %q, want %q", call.Name, "bash")
+	}
+	if !strings.Contains(call.Input, "ls") {
+		t.Fatalf("tool call input = %q, want it to contain %q", call.Input, "ls")
+	}
+	if !call.Finished {
+		t.Fatal("tool call should be marked finished")
+	}
+}
+
+func TestAnthropicStreamThinkingDeltaCarriesThinking(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher, _ := w.(http.Flusher)
+		events := []string{
+			`{"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":""}}`,
+			`{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"let me think"}}`,
+			`{"type":"content_block_stop","index":0}`,
+			`{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"input_tokens":5,"output_tokens":9}}`,
+			`{"type":"message_stop"}`,
+		}
+		for _, event := range events {
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", "message", event)
+			if flusher != nil {
+				flusher.Flush()
+			}
+		}
+	}))
+	defer server.Close()
+
+	client := testAnthropicClient(t, server)
+
+	messages := []message.Message{
+		{Role: message.User, Parts: []message.ContentPart{message.TextContent{Text: "think"}}},
+	}
+
+	var thinking strings.Builder
+	for event := range client.stream(context.Background(), messages, []tools.BaseTool{}) {
+		if event.Type == EventThinkingDelta {
+			thinking.WriteString(event.Thinking)
+		}
+		if event.Type == EventError {
+			t.Fatalf("unexpected error event: %v", event.Error)
+		}
+	}
+
+	if thinking.String() != "let me think" {
+		t.Fatalf("thinking = %q, want %q", thinking.String(), "let me think")
+	}
+}
+
 func TestAnthropicAPIError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)

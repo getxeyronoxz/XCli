@@ -245,7 +245,17 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 		return NewTextErrorResponse("missing command"), nil
 	}
 
-	baseCmd := strings.Fields(params.Command)[0]
+	cmdLower := strings.ToLower(params.Command)
+
+	// Extract the base command (first word before space, pipe, semicolon, etc.)
+	firstSpace := strings.IndexAny(cmdLower, " |;&\n")
+	var baseCmd string
+	if firstSpace >= 0 {
+		baseCmd = cmdLower[:firstSpace]
+	} else {
+		baseCmd = cmdLower
+	}
+
 	for _, banned := range bannedCommands {
 		if strings.EqualFold(baseCmd, banned) {
 			return NewTextErrorResponse(fmt.Sprintf("command '%s' is not allowed", baseCmd)), nil
@@ -253,14 +263,12 @@ func (b *bashTool) Run(ctx context.Context, call ToolCall) (ToolResponse, error)
 	}
 
 	isSafeReadOnly := false
-	cmdLower := strings.ToLower(params.Command)
 
+	// Check if base command is in safe list (exact match)
 	for _, safe := range safeReadOnlyCommands {
-		if strings.HasPrefix(cmdLower, strings.ToLower(safe)) {
-			if len(cmdLower) == len(safe) || cmdLower[len(safe)] == ' ' || cmdLower[len(safe)] == '-' {
-				isSafeReadOnly = true
-				break
-			}
+		if baseCmd == strings.ToLower(safe) {
+			isSafeReadOnly = true
+			break
 		}
 	}
 

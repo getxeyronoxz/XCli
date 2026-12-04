@@ -545,6 +545,7 @@ func (a *anthropicClient) consumeStream(resp *http.Response, eventChan chan<- Pr
 		content       strings.Builder
 		toolCalls     []message.ToolCall
 		currentToolID string
+		currentTool   *message.ToolCall
 		usage         anthropicUsage
 		stopReason    string
 	)
@@ -577,13 +578,17 @@ func (a *anthropicClient) consumeStream(resp *http.Response, eventChan chan<- Pr
 				eventChan <- ProviderEvent{Type: EventContentStart}
 			} else if event.ContentBlock.Type == "tool_use" {
 				currentToolID = event.ContentBlock.ID
+				currentTool = &message.ToolCall{
+					ID:       event.ContentBlock.ID,
+					Name:     event.ContentBlock.Name,
+					Input:    "{}",
+					Type:     "tool_use",
+					Finished: false,
+				}
+				toolCalls = append(toolCalls, *currentTool)
 				eventChan <- ProviderEvent{
-					Type: EventToolUseStart,
-					ToolCall: &message.ToolCall{
-						ID:       event.ContentBlock.ID,
-						Name:     event.ContentBlock.Name,
-						Finished: false,
-					},
+					Type:     EventToolUseStart,
+					ToolCall: currentTool,
 				}
 			}
 		case "content_block_delta":
@@ -608,6 +613,9 @@ func (a *anthropicClient) consumeStream(resp *http.Response, eventChan chan<- Pr
 				}
 			case "input_json_delta":
 				if currentToolID != "" {
+					if currentTool != nil {
+						currentTool.Input += event.Delta.PartialJSON
+					}
 					eventChan <- ProviderEvent{
 						Type: EventToolUseDelta,
 						ToolCall: &message.ToolCall{
@@ -620,6 +628,15 @@ func (a *anthropicClient) consumeStream(resp *http.Response, eventChan chan<- Pr
 			}
 		case "content_block_stop":
 			if currentToolID != "" {
+				if currentTool != nil {
+					currentTool.Finished = true
+					for i := range toolCalls {
+						if toolCalls[i].ID == currentToolID {
+							toolCalls[i] = *currentTool
+							break
+						}
+					}
+				}
 				eventChan <- ProviderEvent{
 					Type: EventToolUseStop,
 					ToolCall: &message.ToolCall{
@@ -627,6 +644,7 @@ func (a *anthropicClient) consumeStream(resp *http.Response, eventChan chan<- Pr
 					},
 				}
 				currentToolID = ""
+				currentTool = nil
 			} else {
 				eventChan <- ProviderEvent{Type: EventContentStop}
 			}
@@ -641,13 +659,17 @@ func (a *anthropicClient) consumeStream(resp *http.Response, eventChan chan<- Pr
 			if stopReason == "" {
 				stopReason = event.StopReason
 			}
+			finishReason := a.finishReason(stopReason)
+			if len(toolCalls) > 0 {
+				finishReason = message.FinishReasonToolUse
+			}
 			eventChan <- ProviderEvent{
 				Type: EventComplete,
 				Response: &ProviderResponse{
 					Content:      content.String(),
 					ToolCalls:    toolCalls,
 					Usage:        a.usageFrom(usage),
-					FinishReason: a.finishReason(stopReason),
+					FinishReason: finishReason,
 				},
 			}
 		case "error":
