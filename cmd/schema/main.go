@@ -120,6 +120,16 @@ func generateSchema() map[string]any {
 	}
 
 	// Add MCP servers
+	schema["properties"].(map[string]any)["permissions"] = map[string]any{
+		"type":        "object",
+		"description": "Claude-style tool rules; deny wins, then ask, then allow, then session mode",
+		"properties": map[string]any{
+			"allow": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Auto-approved tool rules, e.g. Bash(go test *)"},
+			"ask":   map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Rules that always prompt, even in bypass mode"},
+			"deny":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Rules that always block, even in bypass mode"},
+		},
+	}
+
 	schema["properties"].(map[string]any)["env"] = map[string]any{
 		"type":                 "object",
 		"description":          "Extra environment variables applied before provider setup",

@@ -14,7 +14,7 @@ import (
 	"github.com/getxeyronoxz/xcli/internal/tui/util"
 )
 
-const slashHelp = "/init /loop [interval] [prompt] /goal [condition|clear] /compact /new|/clear /model [id] /effort [level] /status /mcp [auth <name>] /help"
+const slashHelp = "/init /loop [interval] [prompt] /goal [condition|clear] /compact /new|/clear /model [id] /effort [level] /status /permissions /mcp [auth <name>] /help"
 
 // handleSlash runs a command typed at the start of the editor input.
 func (a *appModel) handleSlash(text string) (tea.Model, tea.Cmd) {
@@ -50,6 +50,10 @@ func (a *appModel) handleSlash(text string) (tea.Model, tea.Cmd) {
 
 	case "status":
 		return a.slashStatus()
+
+	case "permissions":
+		rules := config.Get().Permissions
+		return a, util.ReportInfo(fmt.Sprintf("Permissions: allow=%d ask=%d deny=%d (bypass=%t)", len(rules.Allow), len(rules.Ask), len(rules.Deny), a.app.Permissions.IsBypass()))
 
 	case "mcp":
 		fields := strings.Fields(args)

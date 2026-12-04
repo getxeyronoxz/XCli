@@ -17,6 +17,7 @@ import (
 
 type mcpTool struct {
 	mcpName     string
+	serverName  string
 	tool        mcp.Tool
 	mcpConfig   config.MCPServer
 	permissions permission.Service
@@ -117,7 +118,7 @@ func (b *mcpTool) Run(ctx context.Context, params tools.ToolCall) (tools.ToolRes
 	case config.MCPSse:
 		c, err := client.NewSSEMCPClient(
 			b.mcpConfig.URL,
-			client.WithHeaders(b.mcpConfig.Headers),
+			client.WithHeaders(config.MCPHeaders(b.serverName, b.mcpConfig)),
 		)
 		if err != nil {
 			return tools.NewTextErrorResponse(err.Error()), nil
@@ -131,6 +132,7 @@ func (b *mcpTool) Run(ctx context.Context, params tools.ToolCall) (tools.ToolRes
 func NewMcpTool(name string, tool mcp.Tool, permissions permission.Service, mcpConfig config.MCPServer) tools.BaseTool {
 	return &mcpTool{
 		mcpName:     name,
+		serverName:  name,
 		tool:        tool,
 		mcpConfig:   mcpConfig,
 		permissions: permissions,

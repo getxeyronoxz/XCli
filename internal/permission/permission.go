@@ -84,10 +84,19 @@ func (s *permissionService) Deny(permission PermissionRequest) {
 }
 
 func (s *permissionService) Request(opts CreatePermissionRequest) bool {
-	if s.bypass {
+	// Claude-style precedence: deny, then ask, then allow, then the session mode.
+	// Deny rules (and protected paths) are enforced even in bypass mode.
+	if deniedByRules(opts) {
+		return false
+	}
+	asked := askedByRules(opts)
+	if !asked && allowedByRules(opts) {
 		return true
 	}
-	if slices.Contains(s.autoApproveSessions, opts.SessionID) {
+	if !asked && s.bypass {
+		return true
+	}
+	if !asked && slices.Contains(s.autoApproveSessions, opts.SessionID) {
 		return true
 	}
 	dir := filepath.Dir(opts.Path)
@@ -104,9 +113,11 @@ func (s *permissionService) Request(opts CreatePermissionRequest) bool {
 		Params:      opts.Params,
 	}
 
-	for _, p := range s.sessionPermissions {
-		if p.ToolName == permission.ToolName && p.Action == permission.Action && p.SessionID == permission.SessionID && p.Path == permission.Path {
-			return true
+	if !asked {
+		for _, p := range s.sessionPermissions {
+			if p.ToolName == permission.ToolName && p.Action == permission.Action && p.SessionID == permission.SessionID && p.Path == permission.Path {
+				return true
+			}
 		}
 	}
 

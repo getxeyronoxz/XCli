@@ -103,6 +103,13 @@ type StatuslineConfig struct {
 	Format  string `json:"format,omitempty"`
 }
 
+// Permissions holds Claude-style allow/ask/deny tool rules.
+type Permissions struct {
+	Allow []string `json:"allow,omitempty"`
+	Ask   []string `json:"ask,omitempty"`
+	Deny  []string `json:"deny,omitempty"`
+}
+
 // Config is the main configuration structure for the application.
 type Config struct {
 	Data            Data                              `json:"data"`
@@ -124,6 +131,7 @@ type Config struct {
 	Formatter       FormatterConfig                   `json:"formatter,omitempty"`
 	OutputStyle     string                            `json:"outputStyle,omitempty"`
 	Statusline      StatuslineConfig                  `json:"statusline,omitempty"`
+	Permissions     Permissions                       `json:"permissions,omitempty"`
 	CustomThemes    map[string]map[string]any         `json:"customThemes,omitempty"`
 }
 

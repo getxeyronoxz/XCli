@@ -383,6 +383,7 @@ Type a command at the start of the editor input (the Ctrl+K dialog still works t
 | `/model [id]` | Switch model, or open the picker with no argument |
 | `/effort [off\|low\|medium\|high]` | Set thinking effort for the coder agent |
 | `/status` | Show model, effort, bypass, loop and goal |
+| `/permissions` | Show allow/ask/deny rule counts and bypass state |
 | `/mcp [auth <name>]` | List MCP servers or sign in to one with browser OAuth |
 | `/help` | List the commands |
 
@@ -467,7 +468,24 @@ XCli does not have separate plan, edit, or command-run modes. Every tool call th
 
 Non-interactive mode (`xcli -p "..."`) auto-approves all permissions for that session.
 
-There is exactly one extra mode in the interactive TUI: **permission bypass** (`Ctrl+B`). It is **on by default** — every permission request is auto-approved and no dialog appears. Press `Ctrl+B` to turn it off and return to normal per-tool prompting (`a`/`s`/`d`). The existing checks for bash/edit/write/patch/fetch/MCP remain in place when bypass is off.
+There is exactly one extra mode in the interactive TUI: **permission bypass** (`Ctrl+B`). It is **on by default**. Unlike a blanket "allow everything", bypass only skips prompts — rules still decide first, in this order: **deny → ask → allow → bypass/session**.
+
+- `permissions.deny` rules block every call, **even with bypass on**. Writes to `.git/` and `.xcli/` are protected by default.
+- `permissions.ask` rules still prompt, even with bypass on.
+- `permissions.allow` rules auto-approve matching calls.
+- Everything else is auto-approved while bypass is on; `Ctrl+B` turns it off for normal `a`/`s`/`d` prompting.
+
+```json
+{
+  "permissions": {
+    "allow": ["Bash(go test *)", "Read(./src/**)"],
+    "ask": ["Bash(git commit *)"],
+    "deny": ["Bash(git push *)", "Read(./.env)"]
+  }
+}
+```
+
+Rules are `Tool` or `Tool(specifier)`; `*` is a wildcard. Bash rules match the whole command (compound commands are checked part by part). File rules match paths; `WebFetch(domain:example.com)` matches a URL host; MCP rules match `mcp__<server>__<tool>`. Run `/permissions` to see the active rule counts and bypass state.
 
 ## AI Assistant Tools
 
