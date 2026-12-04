@@ -148,15 +148,15 @@ func TestAgentRunsToolFromAnthropicStyleEvents(t *testing.T) {
 		tool: models.Model{ID: "anthropic.test", Provider: models.ProviderAnthropic, APIModel: "claude-test"},
 		events: []provider.ProviderEvent{
 			{
-				Type:    provider.EventToolUseStart,
+				Type:     provider.EventToolUseStart,
 				ToolCall: &message.ToolCall{ID: "toolu_1", Name: "echo"},
 			},
 			{
-				Type:    provider.EventToolUseDelta,
+				Type:     provider.EventToolUseDelta,
 				ToolCall: &message.ToolCall{ID: "toolu_1", Input: `{"text":"hi"}`},
 			},
 			{
-				Type:    provider.EventToolUseStop,
+				Type:     provider.EventToolUseStop,
 				ToolCall: &message.ToolCall{ID: "toolu_1"},
 			},
 			{
@@ -249,15 +249,15 @@ func TestAgentKeepsToolCallsWhenCompleteReportsNone(t *testing.T) {
 		tool: models.Model{ID: "anthropic.test", Provider: models.ProviderAnthropic, APIModel: "claude-test"},
 		events: []provider.ProviderEvent{
 			{
-				Type:    provider.EventToolUseStart,
+				Type:     provider.EventToolUseStart,
 				ToolCall: &message.ToolCall{ID: "toolu_1", Name: "echo"},
 			},
 			{
-				Type:    provider.EventToolUseDelta,
+				Type:     provider.EventToolUseDelta,
 				ToolCall: &message.ToolCall{ID: "toolu_1", Input: `{"text":"hi"}`},
 			},
 			{
-				Type:    provider.EventToolUseStop,
+				Type:     provider.EventToolUseStop,
 				ToolCall: &message.ToolCall{ID: "toolu_1"},
 			},
 			{
@@ -300,19 +300,19 @@ func TestAgentAccumulatesToolCallInput(t *testing.T) {
 		tool: models.Model{ID: "anthropic.test", Provider: models.ProviderAnthropic, APIModel: "claude-test"},
 		events: []provider.ProviderEvent{
 			{
-				Type:    provider.EventToolUseStart,
+				Type:     provider.EventToolUseStart,
 				ToolCall: &message.ToolCall{ID: "toolu_1", Name: "echo"},
 			},
 			{
-				Type:    provider.EventToolUseDelta,
+				Type:     provider.EventToolUseDelta,
 				ToolCall: &message.ToolCall{ID: "toolu_1", Input: `{"text":`},
 			},
 			{
-				Type:    provider.EventToolUseDelta,
+				Type:     provider.EventToolUseDelta,
 				ToolCall: &message.ToolCall{ID: "toolu_1", Input: `"hi"}`},
 			},
 			{
-				Type:    provider.EventToolUseStop,
+				Type:     provider.EventToolUseStop,
 				ToolCall: &message.ToolCall{ID: "toolu_1"},
 			},
 		},

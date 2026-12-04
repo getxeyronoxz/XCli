@@ -23,16 +23,16 @@ func TestOpenAIModelsHaveUniqueAPIModels(t *testing.T) {
 // The wire model must match the model the user selected.
 func TestOpenAIMiniModelsUseMatchingAPIModel(t *testing.T) {
 	cases := map[ModelID]string{
-		GPT41:      "gpt-4.1",
-		GPT41Mini:  "gpt-4.1-mini",
-		GPT41Nano:  "gpt-4.1-nano",
-		GPT4o:      "gpt-4o",
-		GPT4oMini:  "gpt-4o-mini",
-		O1:         "o1",
-		O1Mini:     "o1-mini",
-		O3:         "o3",
-		O3Mini:     "o3-mini",
-		O4Mini:     "o4-mini",
+		GPT41:     "gpt-4.1",
+		GPT41Mini: "gpt-4.1-mini",
+		GPT41Nano: "gpt-4.1-nano",
+		GPT4o:     "gpt-4o",
+		GPT4oMini: "gpt-4o-mini",
+		O1:        "o1",
+		O1Mini:    "o1-mini",
+		O3:        "o3",
+		O3Mini:    "o3-mini",
+		O4Mini:    "o4-mini",
 	}
 
 	for id, want := range cases {
