@@ -53,6 +53,12 @@ tells you which feature set you have.
   that can never arrive.
 - The model picker no longer panics when no provider is configured; it
   shows how to set one up and closes on `esc`.
+- The Windows installer script failed to parse in both documented forms
+  (`irm … | iex` and `powershell -File install.ps1`) due to a `"$App: …"`
+  interpolation in its log helpers. It now parses under Windows PowerShell
+  5.1 and PowerShell 7, refreshes the current session `PATH` after
+  installing, and reports failures without closing your terminal when run
+  via the one-liner.
 
 ## [v0.0.2] - XX1 - 2026-12-04
 

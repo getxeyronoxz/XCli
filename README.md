@@ -20,13 +20,14 @@ curl -fsSL https://raw.githubusercontent.com/getxeyronoxz/XCli/refs/heads/main/i
 irm https://raw.githubusercontent.com/getxeyronoxz/XCli/refs/heads/main/install.ps1 | iex
 ```
 
-Or download `install.ps1` first and run it from PowerShell or from CMD:
+Or download `install.ps1` first, then run it from PowerShell or from CMD:
 
-```cmd
-powershell -ExecutionPolicy Bypass -File install.ps1
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/getxeyronoxz/XCli/refs/heads/main/install.ps1 -OutFile install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-The installer puts `xcli.exe` in `%LOCALAPPDATA%\Programs\xcli` and adds it to your user `PATH`.
+The installer puts `xcli.exe` in `%LOCALAPPDATA%\Programs\xcli` and adds it to your user `PATH`. If your current terminal does not pick `xcli` up right away, open a new one.
 
 ### Go
 

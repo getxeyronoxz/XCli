@@ -9,9 +9,9 @@ $App = 'xcli'
 $Repo = 'getxeyronoxz/XCli'
 $InstallDir = Join-Path $env:LOCALAPPDATA "Programs\$App"
 
-function Write-Info($message) { Write-Host "$App: $message" -ForegroundColor Cyan }
-function Write-Warn($message) { Write-Host "$App: $message" -ForegroundColor Yellow }
-function Write-Err($message) { Write-Host "$App: $message" -ForegroundColor Red }
+function Write-Info($message) { Write-Host "${App}: $message" -ForegroundColor Cyan }
+function Write-Warn($message) { Write-Host "${App}: $message" -ForegroundColor Yellow }
+function Write-Err($message) { Write-Host "${App}: $message" -ForegroundColor Red }
 
 $arch = if ([System.Environment]::Is64BitOperatingSystem) { 'x86_64' } else { 'i386' }
 $requestedVersion = $env:VERSION
@@ -35,8 +35,7 @@ try {
 
     $binary = Get-ChildItem -Path $tmpDir -Filter "$App.exe" -Recurse | Select-Object -First 1
     if (-not $binary) {
-        Write-Err "xcli.exe not found in the downloaded archive"
-        exit 1
+        throw "xcli.exe not found in the downloaded archive"
     }
 
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
@@ -52,11 +51,19 @@ try {
         Write-Info "Added $InstallDir to your user PATH (restart the terminal to pick it up)"
     }
 
+    # SetEnvironmentVariable only affects new terminals, so also refresh this
+    # session's PATH: after the one-liner form `xcli` must work right away.
+    if ($env:Path -notlike "*$InstallDir*") {
+        $env:Path = "$env:Path;$InstallDir"
+    }
+
     Write-Info "Installed $App to $InstallDir"
     Write-Info "Run '$App -v' to check the installation"
 } catch {
     Write-Err "Installation failed: $($_.Exception.Message)"
-    exit 1
+    # throw, not exit: under `irm | iex` an `exit` would close the user's
+    # PowerShell window; under -File the process still exits non-zero.
+    throw
 } finally {
     Remove-Item -Path $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
 }
