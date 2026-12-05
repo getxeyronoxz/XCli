@@ -16,8 +16,8 @@ func TestNoProviderBanner(t *testing.T) {
 	if !strings.Contains(banner, "No model configured") {
 		t.Fatalf("banner must name the problem, got %q", banner)
 	}
-	if !strings.Contains(banner, "ANTHROPIC_API_KEY") {
-		t.Fatalf("banner must show how to configure a provider, got %q", banner)
+	if !strings.Contains(banner, "/connect") {
+		t.Fatalf("banner must point at /connect, got %q", banner)
 	}
 
 	if got := noProviderBanner("claude-sonnet-4"); got != "" {

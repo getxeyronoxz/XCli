@@ -3,25 +3,29 @@
 All notable changes to XCli are documented in this file.
 
 XCli uses semantic versions together with a **codename**. The codename is
-shown next to the version (`xcli -v` → `v0.0.3 XX2`).
+shown next to the version (`xcli -v` → `v0.0.3 XX3`).
 
 The codename is a build counter that rises once per release, so the previous
-`v0.0.3 XX1` build became `v0.0.3 XX2`:
+`v0.0.3 XX2` build became `v0.0.3 XX3`:
 
 | Line | Codename |
 | --- | --- |
-| `0.0.x` | XX2 |
-| `0.1.x` | XX3 |
-| `0.2.x` | XX4 |
-| `1.0.x` | XX5 |
+| `0.0.x` | XX3 |
+| `0.1.x` | XX4 |
+| `0.2.x` | XX5 |
+| `1.0.x` | XX6 |
 
 Fixes are folded into the current version. The version number only changes
 when a release line brings new features, so the version you install always
 tells you which feature set you have.
 
-## [v0.0.3] - XX2 - 2026-12-05
+## [v0.0.3] - XX3 - 2026-12-05
 
 ### Added
+- `/connect` (aliases `/provider`, `/login`): pick a provider in the TUI,
+  paste its API key, and the provider's default model applies immediately —
+  no restart and no hand-editing JSON. With no model configured the first
+  screen points at `/connect`.
 - The TUI now runs on the Charm v2 stack: bubbletea, lipgloss, bubbles and
   glamour, with lipgloss colors resolved adaptively for light and dark
   backgrounds at draw time instead of at package init.
@@ -59,6 +63,10 @@ tells you which feature set you have.
   5.1 and PowerShell 7, refreshes the current session `PATH` after
   installing, and reports failures without closing your terminal when run
   via the one-liner.
+- Startup no longer walks the whole working directory to pre-fill file
+  completions (seconds of delay from a large or home directory, and a
+  freeze on every `@` keypress): completions now load lazily and
+  asynchronously, tagged by query so stale results are dropped.
 
 ## [v0.0.2] - XX1 - 2026-12-04
 

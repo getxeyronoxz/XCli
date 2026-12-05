@@ -20,7 +20,7 @@ builds:
     ldflags:
       - -s -w
       - -X github.com/getxeyronoxz/xcli/internal/version.Version={{.Version}}
-      - -X github.com/getxeyronoxz/xcli/internal/version.Codename=XX2
+      - -X github.com/getxeyronoxz/xcli/internal/version.Codename=XX3
 
 archives:
   - id: xcli

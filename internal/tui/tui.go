@@ -177,6 +177,9 @@ type appModel struct {
 	showModelDialog bool
 	modelDialog     dialog.ModelDialog
 
+	showConnectDialog bool
+	connectDialog     dialog.ConnectDialog
+
 	showInitDialog bool
 	initDialog     dialog.InitDialogCmp
 
@@ -216,6 +219,8 @@ func (a appModel) Init() tea.Cmd {
 	cmd = a.commandDialog.Init()
 	cmds = append(cmds, cmd)
 	cmd = a.modelDialog.Init()
+	cmds = append(cmds, cmd)
+	cmd = a.connectDialog.Init()
 	cmds = append(cmds, cmd)
 	cmd = a.initDialog.Init()
 	cmds = append(cmds, cmd)
@@ -454,6 +459,18 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		return a, util.ReportInfo(fmt.Sprintf("Model changed to %s", model.Name))
 
+	case dialog.ShowConnectDialogMsg:
+		a.showConnectDialog = true
+		_, cmd := a.connectDialog.Update(msg)
+		return a, cmd
+
+	case dialog.ConnectCloseMsg:
+		a.showConnectDialog = false
+		return a, nil
+
+	case dialog.ConnectKeySubmittedMsg:
+		return a.handleConnectSubmit(msg)
+
 	case dialog.ShowInitDialogMsg:
 		a.showInitDialog = msg.Show
 		return a, nil
@@ -557,6 +574,9 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			if a.showModelDialog {
 				a.showModelDialog = false
+			}
+			if a.showConnectDialog {
+				a.showConnectDialog = false
 			}
 			if a.showMultiArgumentsDialog {
 				a.showMultiArgumentsDialog = false
@@ -750,6 +770,16 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
+	if a.showConnectDialog {
+		d, connectCmd := a.connectDialog.Update(msg)
+		a.connectDialog = d.(dialog.ConnectDialog)
+		cmds = append(cmds, connectCmd)
+		// Only block key messages send all other messages down
+		if _, ok := msg.(tea.KeyMsg); ok {
+			return a, tea.Batch(cmds...)
+		}
+	}
+
 	if a.showInitDialog {
 		d, initCmd := a.initDialog.Update(msg)
 		a.initDialog = d.(dialog.InitDialogCmp)
@@ -835,7 +865,7 @@ func noProviderBanner(model string) string {
 		Background(t.Warning()).
 		Foreground(t.Background()).
 		Padding(0, 1).
-		Render("No model configured — set ANTHROPIC_API_KEY in your env or ~/.xcli.json and restart xcli")
+		Render("No model configured — type /connect to add a provider API key")
 }
 
 func (a appModel) ViewString() string {
@@ -980,6 +1010,21 @@ func (a appModel) ViewString() string {
 		)
 	}
 
+	if a.showConnectDialog {
+		overlay := a.connectDialog.ViewString()
+		row := lipgloss.Height(appView) / 2
+		row -= lipgloss.Height(overlay) / 2
+		col := lipgloss.Width(appView) / 2
+		col -= lipgloss.Width(overlay) / 2
+		appView = layout.PlaceOverlay(
+			col,
+			row,
+			overlay,
+			appView,
+			true,
+		)
+	}
+
 	if a.showCommandDialog {
 		overlay := a.commandDialog.ViewString()
 		row := lipgloss.Height(appView) / 2
@@ -1058,6 +1103,7 @@ func New(app *app.App) tea.Model {
 		sessionDialog: dialog.NewSessionDialogCmp(),
 		commandDialog: dialog.NewCommandDialogCmp(),
 		modelDialog:   dialog.NewModelDialogCmp(),
+		connectDialog: dialog.NewConnectDialogCmp(),
 		permissions:   dialog.NewPermissionDialogCmp(),
 		initDialog:    dialog.NewInitDialogCmp(),
 		themeDialog:   dialog.NewThemeDialogCmp(),

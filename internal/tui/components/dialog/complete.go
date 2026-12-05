@@ -70,6 +70,14 @@ type CompletionSelectedMsg struct {
 	CompletionValue string
 }
 
+// completionItemsMsg carries an asynchronous fetch result back to Update,
+// tagged with the query it was fetched for so stale results (user already
+// typed further) can be dropped instead of overwriting the current list.
+type completionItemsMsg struct {
+	query string
+	items []CompletionItemI
+}
+
 type CompletionDialogCompleteItemMsg struct {
 	Value string
 }
@@ -110,6 +118,20 @@ func (c *completionDialogCmp) Init() tea.Cmd {
 	return nil
 }
 
+// fetchCmd loads entries off the UI thread. Fetching walks the filesystem
+// (rg/glob over the cwd) and must never run synchronously in a constructor
+// or Update — that froze startup for seconds from a large directory.
+func (c *completionDialogCmp) fetchCmd(query string) tea.Cmd {
+	return func() tea.Msg {
+		items, err := c.completionProvider.GetChildEntries(query)
+		if err != nil {
+			logging.Error("Failed to get child entries", err)
+			items = nil
+		}
+		return completionItemsMsg{query: query, items: items}
+	}
+}
+
 func (c *completionDialogCmp) complete(item CompletionItemI) tea.Cmd {
 	value := c.pseudoSearchTextArea.Value()
 
@@ -137,6 +159,11 @@ func (c *completionDialogCmp) close() tea.Cmd {
 func (c *completionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 	switch msg := msg.(type) {
+	case completionItemsMsg:
+		if msg.query == c.query {
+			c.listView.SetItems(msg.items)
+		}
+		return c, nil
 	case tea.KeyPressMsg:
 		if c.pseudoSearchTextArea.Focused() {
 
@@ -154,13 +181,8 @@ func (c *completionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 				if query != c.query {
 					logging.Info("Query", query)
-					items, err := c.completionProvider.GetChildEntries(query)
-					if err != nil {
-						logging.Error("Failed to get child entries", err)
-					}
-
-					c.listView.SetItems(items)
 					c.query = query
+					cmds = append(cmds, c.fetchCmd(query))
 				}
 
 				u, cmd := c.listView.Update(msg)
@@ -188,14 +210,9 @@ func (c *completionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			return c, tea.Batch(cmds...)
 		} else {
-			items, err := c.completionProvider.GetChildEntries("")
-			if err != nil {
-				logging.Error("Failed to get child entries", err)
-			}
-
-			c.listView.SetItems(items)
 			c.pseudoSearchTextArea.SetValue(msg.String())
-			return c, c.pseudoSearchTextArea.Focus()
+			c.query = ""
+			return c, tea.Batch(c.pseudoSearchTextArea.Focus(), c.fetchCmd(""))
 		}
 	case tea.WindowSizeMsg:
 		c.width = msg.Width
@@ -248,13 +265,11 @@ func (c *completionDialogCmp) BindingKeys() []key.Binding {
 func NewCompletionDialogCmp(completionProvider CompletionProvider) CompletionDialog {
 	ti := textarea.New()
 
-	items, err := completionProvider.GetChildEntries("")
-	if err != nil {
-		logging.Error("Failed to get child entries", err)
-	}
-
+	// No fetch here: GetChildEntries walks the cwd, and this constructor
+	// runs inside tui.New on the startup path. Entries load lazily (and
+	// asynchronously) when the dialog is first opened.
 	li := utilComponents.NewSimpleList(
-		items,
+		[]CompletionItemI{},
 		7,
 		"No file matches found",
 		false,

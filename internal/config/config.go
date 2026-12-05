@@ -784,6 +784,73 @@ func UpdateModel(modelID models.ModelID) error {
 	})
 }
 
+// SetProviderAPIKey stores a provider API key (trimmed, non-empty) in the
+// config file and in memory, enabling the provider. Used by /connect; the
+// key then applies to new processes via the normal config load.
+func SetProviderAPIKey(provider models.ModelProvider, apiKey string) error {
+	if cfg == nil {
+		return fmt.Errorf("config not loaded")
+	}
+	apiKey = strings.TrimSpace(apiKey)
+	if apiKey == "" {
+		return fmt.Errorf("api key is empty")
+	}
+
+	// Persist first so a failed write does not leave memory ahead of disk.
+	if err := updateCfgFile(func(config *Config) {
+		if config.Providers == nil {
+			config.Providers = make(map[models.ModelProvider]Provider)
+		}
+		p := config.Providers[provider]
+		p.APIKey = apiKey
+		p.Disabled = false
+		config.Providers[provider] = p
+	}); err != nil {
+		return err
+	}
+
+	if cfg.Providers == nil {
+		cfg.Providers = make(map[models.ModelProvider]Provider)
+	}
+	p := cfg.Providers[provider]
+	p.APIKey = apiKey
+	p.Disabled = false
+	cfg.Providers[provider] = p
+	return nil
+}
+
+// DefaultModelIDForProvider returns the model /connect should select after
+// a key for provider is saved. Built-ins reuse the same defaults as
+// setDefaultModel; custom providers use their first registered model.
+func DefaultModelIDForProvider(provider models.ModelProvider) (models.ModelID, bool) {
+	defaults := map[models.ModelProvider]models.ModelID{
+		models.ProviderAnthropic:  models.Claude4Sonnet,
+		models.ProviderOpenAI:     models.GPT41,
+		models.ProviderGemini:     models.Gemini25,
+		models.ProviderGROQ:       models.QWENQwq,
+		models.ProviderOpenRouter: models.OpenRouterClaude37Sonnet,
+		models.ProviderNVIDIA:     models.NvidiaNemotronUltra,
+		models.ProviderKilo:       models.KiloClaudeSonnet45,
+		models.ProviderCline:      models.ClineClaudeSonnet46,
+	}
+	if id, ok := defaults[provider]; ok {
+		if _, exists := models.SupportedModels[id]; exists {
+			return id, true
+		}
+		return "", false
+	}
+	if cfg == nil {
+		return "", false
+	}
+	if custom, ok := cfg.CustomProviders[strings.TrimPrefix(string(provider), "custom.")]; ok && len(custom.Models) > 0 {
+		id := models.ModelID(string(provider) + "." + custom.Models[0])
+		if _, exists := models.SupportedModels[id]; exists {
+			return id, true
+		}
+	}
+	return "", false
+}
+
 // UpdateTheme updates the theme in the configuration and writes it to the config file.
 func UpdateTheme(themeName string) error {
 	if cfg == nil {
