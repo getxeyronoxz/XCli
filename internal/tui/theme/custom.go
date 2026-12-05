@@ -1,10 +1,10 @@
 package theme
 
 import (
+	"image/color"
 	"reflect"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
 	"github.com/getxeyronoxz/xcli/internal/config"
 )
 
@@ -22,10 +22,10 @@ func normalizeColorName(name string) string {
 	return b.String()
 }
 
-func adaptiveColor(raw any) *lipgloss.AdaptiveColor {
+func adaptiveColor(raw any) (color.Color, bool) {
 	switch value := raw.(type) {
 	case string:
-		return &lipgloss.AdaptiveColor{Dark: value, Light: value}
+		return Adaptive(value, value), true
 	case map[string]any:
 		dark, _ := value["dark"].(string)
 		light, _ := value["light"].(string)
@@ -36,10 +36,10 @@ func adaptiveColor(raw any) *lipgloss.AdaptiveColor {
 			light, _ = value["Light"].(string)
 		}
 		if dark != "" || light != "" {
-			return &lipgloss.AdaptiveColor{Dark: dark, Light: light}
+			return Adaptive(dark, light), true
 		}
 	}
-	return nil
+	return color.Color(nil), false
 }
 
 // LoadCustomThemes registers palettes defined in the config under customThemes.
@@ -63,9 +63,9 @@ func LoadCustomThemes() {
 				if normalizeColorName(fieldName) != needle {
 					continue
 				}
-				color := adaptiveColor(raw)
-				if color != nil {
-					field.Set(reflect.ValueOf(*color))
+				color, ok := adaptiveColor(raw)
+				if ok {
+					field.Set(reflect.ValueOf(color))
 				}
 				break
 			}

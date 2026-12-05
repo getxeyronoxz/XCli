@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/key"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/getxeyronoxz/xcli/internal/app"
 	"github.com/getxeyronoxz/xcli/internal/config"
 	"github.com/getxeyronoxz/xcli/internal/llm/agent"
@@ -527,7 +527,7 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return a, nil
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		// If multi-arguments dialog is open, let it handle the key press first
 		if a.showMultiArgumentsDialog {
 			args, cmd := a.multiArgumentsDialog.Update(msg)
@@ -592,7 +592,9 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			if a.currentPage == page.ChatPage && !a.showQuit && !a.showPermissions && !a.showSessionDialog && !a.showCommandDialog {
 				a.showModelDialog = true
-				return a, nil
+				// The provider list is only populated in the dialog's Init, so
+				// without this the first render slices an empty provider.
+				return a, a.modelDialog.Init()
 			}
 			return a, nil
 		case key.Matches(msg, keys.Bypass):
@@ -808,17 +810,17 @@ func (a *appModel) moveToPage(pageID page.PageID) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-func (a appModel) View() string {
+func (a appModel) ViewString() string {
 	components := []string{
-		a.pages[a.currentPage].View(),
+		a.pages[a.currentPage].View().Content,
 	}
 
-	components = append(components, a.status.View())
+	components = append(components, a.status.ViewString())
 
 	appView := lipgloss.JoinVertical(lipgloss.Top, components...)
 
 	if a.showPermissions {
-		overlay := a.permissions.View()
+		overlay := a.permissions.ViewString()
 		row := lipgloss.Height(appView) / 2
 		row -= lipgloss.Height(overlay) / 2
 		col := lipgloss.Width(appView) / 2
@@ -833,7 +835,7 @@ func (a appModel) View() string {
 	}
 
 	if a.showFilepicker {
-		overlay := a.filepicker.View()
+		overlay := a.filepicker.ViewString()
 		row := lipgloss.Height(appView) / 2
 		row -= lipgloss.Height(overlay) / 2
 		col := lipgloss.Width(appView) / 2
@@ -889,7 +891,7 @@ func (a appModel) View() string {
 		}
 		a.help.SetBindings(bindings)
 
-		overlay := a.help.View()
+		overlay := a.help.ViewString()
 		row := lipgloss.Height(appView) / 2
 		row -= lipgloss.Height(overlay) / 2
 		col := lipgloss.Width(appView) / 2
@@ -904,7 +906,7 @@ func (a appModel) View() string {
 	}
 
 	if a.showQuit {
-		overlay := a.quit.View()
+		overlay := a.quit.ViewString()
 		row := lipgloss.Height(appView) / 2
 		row -= lipgloss.Height(overlay) / 2
 		col := lipgloss.Width(appView) / 2
@@ -919,7 +921,7 @@ func (a appModel) View() string {
 	}
 
 	if a.showSessionDialog {
-		overlay := a.sessionDialog.View()
+		overlay := a.sessionDialog.ViewString()
 		row := lipgloss.Height(appView) / 2
 		row -= lipgloss.Height(overlay) / 2
 		col := lipgloss.Width(appView) / 2
@@ -934,7 +936,7 @@ func (a appModel) View() string {
 	}
 
 	if a.showModelDialog {
-		overlay := a.modelDialog.View()
+		overlay := a.modelDialog.ViewString()
 		row := lipgloss.Height(appView) / 2
 		row -= lipgloss.Height(overlay) / 2
 		col := lipgloss.Width(appView) / 2
@@ -949,7 +951,7 @@ func (a appModel) View() string {
 	}
 
 	if a.showCommandDialog {
-		overlay := a.commandDialog.View()
+		overlay := a.commandDialog.ViewString()
 		row := lipgloss.Height(appView) / 2
 		row -= lipgloss.Height(overlay) / 2
 		col := lipgloss.Width(appView) / 2
@@ -964,7 +966,7 @@ func (a appModel) View() string {
 	}
 
 	if a.showInitDialog {
-		overlay := a.initDialog.View()
+		overlay := a.initDialog.ViewString()
 		appView = layout.PlaceOverlay(
 			a.width/2-lipgloss.Width(overlay)/2,
 			a.height/2-lipgloss.Height(overlay)/2,
@@ -975,7 +977,7 @@ func (a appModel) View() string {
 	}
 
 	if a.showThemeDialog {
-		overlay := a.themeDialog.View()
+		overlay := a.themeDialog.ViewString()
 		row := lipgloss.Height(appView) / 2
 		row -= lipgloss.Height(overlay) / 2
 		col := lipgloss.Width(appView) / 2
@@ -990,7 +992,7 @@ func (a appModel) View() string {
 	}
 
 	if a.showMultiArgumentsDialog {
-		overlay := a.multiArgumentsDialog.View()
+		overlay := a.multiArgumentsDialog.ViewString()
 		row := lipgloss.Height(appView) / 2
 		row -= lipgloss.Height(overlay) / 2
 		col := lipgloss.Width(appView) / 2
@@ -1005,6 +1007,14 @@ func (a appModel) View() string {
 	}
 
 	return appView
+}
+
+func (a appModel) View() tea.View {
+	view := tea.NewView(a.ViewString())
+	// v2 dropped tea.WithAltScreen(); the alternate screen is now a
+	// property of the view itself.
+	view.AltScreen = true
+	return view
 }
 
 func New(app *app.App) tea.Model {

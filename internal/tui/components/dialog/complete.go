@@ -1,10 +1,10 @@
 package dialog
 
 import (
-	"github.com/charmbracelet/bubbles/key"
-	"github.com/charmbracelet/bubbles/textarea"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/textarea"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/getxeyronoxz/xcli/internal/logging"
 	utilComponents "github.com/getxeyronoxz/xcli/internal/tui/components/util"
 	"github.com/getxeyronoxz/xcli/internal/tui/layout"
@@ -79,6 +79,7 @@ type CompletionDialogCloseMsg struct{}
 type CompletionDialog interface {
 	tea.Model
 	layout.Bindings
+	ViewString() string
 	SetWidth(width int)
 }
 
@@ -136,7 +137,7 @@ func (c *completionDialogCmp) close() tea.Cmd {
 func (c *completionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		if c.pseudoSearchTextArea.Focused() {
 
 			if !key.Matches(msg, completionDialogKeys.Complete) {
@@ -204,7 +205,7 @@ func (c *completionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return c, tea.Batch(cmds...)
 }
 
-func (c *completionDialogCmp) View() string {
+func (c *completionDialogCmp) ViewString() string {
 	t := theme.CurrentTheme()
 	baseStyle := styles.BaseStyle()
 
@@ -229,7 +230,11 @@ func (c *completionDialogCmp) View() string {
 		BorderBackground(t.Background()).
 		BorderForeground(t.TextMuted()).
 		Width(c.width).
-		Render(c.listView.View())
+		Render(c.listView.ViewString())
+}
+
+func (c *completionDialogCmp) View() tea.View {
+	return tea.NewView(c.ViewString())
 }
 
 func (c *completionDialogCmp) SetWidth(width int) {

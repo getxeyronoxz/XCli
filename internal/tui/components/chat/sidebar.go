@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/getxeyronoxz/xcli/internal/config"
 	"github.com/getxeyronoxz/xcli/internal/diff"
 	"github.com/getxeyronoxz/xcli/internal/history"
@@ -81,7 +81,7 @@ func (m *sidebarCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *sidebarCmp) View() string {
+func (m *sidebarCmp) ViewString() string {
 	baseStyle := styles.BaseStyle()
 
 	return baseStyle.
@@ -101,6 +101,10 @@ func (m *sidebarCmp) View() string {
 				m.modifiedFiles(),
 			),
 		)
+}
+
+func (m *sidebarCmp) View() tea.View {
+	return tea.NewView(m.ViewString())
 }
 
 func (m *sidebarCmp) sessionSection() string {

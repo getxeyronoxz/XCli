@@ -1,8 +1,6 @@
 package theme
 
-import (
-	"github.com/charmbracelet/lipgloss"
-)
+import ()
 
 // Gruvbox color palette constants
 const (
@@ -74,224 +72,71 @@ func NewGruvboxTheme() *GruvboxTheme {
 	theme := &GruvboxTheme{}
 
 	// Base colors
-	theme.PrimaryColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBlueBright,
-		Light: gruvboxLightBlueBright,
-	}
-	theme.SecondaryColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkPurpleBright,
-		Light: gruvboxLightPurpleBright,
-	}
-	theme.AccentColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkOrangeBright,
-		Light: gruvboxLightOrangeBright,
-	}
+	theme.PrimaryColor = Adaptive(gruvboxDarkBlueBright, gruvboxLightBlueBright)
+	theme.SecondaryColor = Adaptive(gruvboxDarkPurpleBright, gruvboxLightPurpleBright)
+	theme.AccentColor = Adaptive(gruvboxDarkOrangeBright, gruvboxLightOrangeBright)
 
 	// Status colors
-	theme.ErrorColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkRedBright,
-		Light: gruvboxLightRedBright,
-	}
-	theme.WarningColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkYellowBright,
-		Light: gruvboxLightYellowBright,
-	}
-	theme.SuccessColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkGreenBright,
-		Light: gruvboxLightGreenBright,
-	}
-	theme.InfoColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBlueBright,
-		Light: gruvboxLightBlueBright,
-	}
+	theme.ErrorColor = Adaptive(gruvboxDarkRedBright, gruvboxLightRedBright)
+	theme.WarningColor = Adaptive(gruvboxDarkYellowBright, gruvboxLightYellowBright)
+	theme.SuccessColor = Adaptive(gruvboxDarkGreenBright, gruvboxLightGreenBright)
+	theme.InfoColor = Adaptive(gruvboxDarkBlueBright, gruvboxLightBlueBright)
 
 	// Text colors
-	theme.TextColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkFg1,
-		Light: gruvboxLightFg1,
-	}
-	theme.TextMutedColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkFg4,
-		Light: gruvboxLightFg4,
-	}
-	theme.TextEmphasizedColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkYellowBright,
-		Light: gruvboxLightYellowBright,
-	}
+	theme.TextColor = Adaptive(gruvboxDarkFg1, gruvboxLightFg1)
+	theme.TextMutedColor = Adaptive(gruvboxDarkFg4, gruvboxLightFg4)
+	theme.TextEmphasizedColor = Adaptive(gruvboxDarkYellowBright, gruvboxLightYellowBright)
 
 	// Background colors
-	theme.BackgroundColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBg0,
-		Light: gruvboxLightBg0,
-	}
-	theme.BackgroundSecondaryColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBg1,
-		Light: gruvboxLightBg1,
-	}
-	theme.BackgroundDarkerColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBg0Soft,
-		Light: gruvboxLightBg0Soft,
-	}
+	theme.BackgroundColor = Adaptive(gruvboxDarkBg0, gruvboxLightBg0)
+	theme.BackgroundSecondaryColor = Adaptive(gruvboxDarkBg1, gruvboxLightBg1)
+	theme.BackgroundDarkerColor = Adaptive(gruvboxDarkBg0Soft, gruvboxLightBg0Soft)
 
 	// Border colors
-	theme.BorderNormalColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBg2,
-		Light: gruvboxLightBg2,
-	}
-	theme.BorderFocusedColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBlueBright,
-		Light: gruvboxLightBlueBright,
-	}
-	theme.BorderDimColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBg1,
-		Light: gruvboxLightBg1,
-	}
+	theme.BorderNormalColor = Adaptive(gruvboxDarkBg2, gruvboxLightBg2)
+	theme.BorderFocusedColor = Adaptive(gruvboxDarkBlueBright, gruvboxLightBlueBright)
+	theme.BorderDimColor = Adaptive(gruvboxDarkBg1, gruvboxLightBg1)
 
 	// Diff view colors
-	theme.DiffAddedColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkGreenBright,
-		Light: gruvboxLightGreenBright,
-	}
-	theme.DiffRemovedColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkRedBright,
-		Light: gruvboxLightRedBright,
-	}
-	theme.DiffContextColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkFg4,
-		Light: gruvboxLightFg4,
-	}
-	theme.DiffHunkHeaderColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkFg3,
-		Light: gruvboxLightFg3,
-	}
-	theme.DiffHighlightAddedColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkGreenBright,
-		Light: gruvboxLightGreenBright,
-	}
-	theme.DiffHighlightRemovedColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkRedBright,
-		Light: gruvboxLightRedBright,
-	}
-	theme.DiffAddedBgColor = lipgloss.AdaptiveColor{
-		Dark:  "#3C4C3C", // Darker green background
-		Light: "#E8F5E9", // Light green background
-	}
-	theme.DiffRemovedBgColor = lipgloss.AdaptiveColor{
-		Dark:  "#4C3C3C", // Darker red background
-		Light: "#FFEBEE", // Light red background
-	}
-	theme.DiffContextBgColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBg0,
-		Light: gruvboxLightBg0,
-	}
-	theme.DiffLineNumberColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkFg4,
-		Light: gruvboxLightFg4,
-	}
-	theme.DiffAddedLineNumberBgColor = lipgloss.AdaptiveColor{
-		Dark:  "#32432F", // Slightly darker green
-		Light: "#C8E6C9", // Light green
-	}
-	theme.DiffRemovedLineNumberBgColor = lipgloss.AdaptiveColor{
-		Dark:  "#43322F", // Slightly darker red
-		Light: "#FFCDD2", // Light red
-	}
+	theme.DiffAddedColor = Adaptive(gruvboxDarkGreenBright, gruvboxLightGreenBright)
+	theme.DiffRemovedColor = Adaptive(gruvboxDarkRedBright, gruvboxLightRedBright)
+	theme.DiffContextColor = Adaptive(gruvboxDarkFg4, gruvboxLightFg4)
+	theme.DiffHunkHeaderColor = Adaptive(gruvboxDarkFg3, gruvboxLightFg3)
+	theme.DiffHighlightAddedColor = Adaptive(gruvboxDarkGreenBright, gruvboxLightGreenBright)
+	theme.DiffHighlightRemovedColor = Adaptive(gruvboxDarkRedBright, gruvboxLightRedBright)
+	theme.DiffAddedBgColor = Adaptive("#3C4C3C", "#E8F5E9")
+	theme.DiffRemovedBgColor = Adaptive("#4C3C3C", "#FFEBEE")
+	theme.DiffContextBgColor = Adaptive(gruvboxDarkBg0, gruvboxLightBg0)
+	theme.DiffLineNumberColor = Adaptive(gruvboxDarkFg4, gruvboxLightFg4)
+	theme.DiffAddedLineNumberBgColor = Adaptive("#32432F", "#C8E6C9")
+	theme.DiffRemovedLineNumberBgColor = Adaptive("#43322F", "#FFCDD2")
 
 	// Markdown colors
-	theme.MarkdownTextColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkFg1,
-		Light: gruvboxLightFg1,
-	}
-	theme.MarkdownHeadingColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkYellowBright,
-		Light: gruvboxLightYellowBright,
-	}
-	theme.MarkdownLinkColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBlueBright,
-		Light: gruvboxLightBlueBright,
-	}
-	theme.MarkdownLinkTextColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkAquaBright,
-		Light: gruvboxLightAquaBright,
-	}
-	theme.MarkdownCodeColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkGreenBright,
-		Light: gruvboxLightGreenBright,
-	}
-	theme.MarkdownBlockQuoteColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkAquaBright,
-		Light: gruvboxLightAquaBright,
-	}
-	theme.MarkdownEmphColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkYellowBright,
-		Light: gruvboxLightYellowBright,
-	}
-	theme.MarkdownStrongColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkOrangeBright,
-		Light: gruvboxLightOrangeBright,
-	}
-	theme.MarkdownHorizontalRuleColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBg3,
-		Light: gruvboxLightBg3,
-	}
-	theme.MarkdownListItemColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBlueBright,
-		Light: gruvboxLightBlueBright,
-	}
-	theme.MarkdownListEnumerationColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBlueBright,
-		Light: gruvboxLightBlueBright,
-	}
-	theme.MarkdownImageColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkPurpleBright,
-		Light: gruvboxLightPurpleBright,
-	}
-	theme.MarkdownImageTextColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkAquaBright,
-		Light: gruvboxLightAquaBright,
-	}
-	theme.MarkdownCodeBlockColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkFg1,
-		Light: gruvboxLightFg1,
-	}
+	theme.MarkdownTextColor = Adaptive(gruvboxDarkFg1, gruvboxLightFg1)
+	theme.MarkdownHeadingColor = Adaptive(gruvboxDarkYellowBright, gruvboxLightYellowBright)
+	theme.MarkdownLinkColor = Adaptive(gruvboxDarkBlueBright, gruvboxLightBlueBright)
+	theme.MarkdownLinkTextColor = Adaptive(gruvboxDarkAquaBright, gruvboxLightAquaBright)
+	theme.MarkdownCodeColor = Adaptive(gruvboxDarkGreenBright, gruvboxLightGreenBright)
+	theme.MarkdownBlockQuoteColor = Adaptive(gruvboxDarkAquaBright, gruvboxLightAquaBright)
+	theme.MarkdownEmphColor = Adaptive(gruvboxDarkYellowBright, gruvboxLightYellowBright)
+	theme.MarkdownStrongColor = Adaptive(gruvboxDarkOrangeBright, gruvboxLightOrangeBright)
+	theme.MarkdownHorizontalRuleColor = Adaptive(gruvboxDarkBg3, gruvboxLightBg3)
+	theme.MarkdownListItemColor = Adaptive(gruvboxDarkBlueBright, gruvboxLightBlueBright)
+	theme.MarkdownListEnumerationColor = Adaptive(gruvboxDarkBlueBright, gruvboxLightBlueBright)
+	theme.MarkdownImageColor = Adaptive(gruvboxDarkPurpleBright, gruvboxLightPurpleBright)
+	theme.MarkdownImageTextColor = Adaptive(gruvboxDarkAquaBright, gruvboxLightAquaBright)
+	theme.MarkdownCodeBlockColor = Adaptive(gruvboxDarkFg1, gruvboxLightFg1)
 
 	// Syntax highlighting colors
-	theme.SyntaxCommentColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkGray,
-		Light: gruvboxLightGray,
-	}
-	theme.SyntaxKeywordColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkRedBright,
-		Light: gruvboxLightRedBright,
-	}
-	theme.SyntaxFunctionColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkGreenBright,
-		Light: gruvboxLightGreenBright,
-	}
-	theme.SyntaxVariableColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkBlueBright,
-		Light: gruvboxLightBlueBright,
-	}
-	theme.SyntaxStringColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkYellowBright,
-		Light: gruvboxLightYellowBright,
-	}
-	theme.SyntaxNumberColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkPurpleBright,
-		Light: gruvboxLightPurpleBright,
-	}
-	theme.SyntaxTypeColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkYellow,
-		Light: gruvboxLightYellow,
-	}
-	theme.SyntaxOperatorColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkAquaBright,
-		Light: gruvboxLightAquaBright,
-	}
-	theme.SyntaxPunctuationColor = lipgloss.AdaptiveColor{
-		Dark:  gruvboxDarkFg1,
-		Light: gruvboxLightFg1,
-	}
+	theme.SyntaxCommentColor = Adaptive(gruvboxDarkGray, gruvboxLightGray)
+	theme.SyntaxKeywordColor = Adaptive(gruvboxDarkRedBright, gruvboxLightRedBright)
+	theme.SyntaxFunctionColor = Adaptive(gruvboxDarkGreenBright, gruvboxLightGreenBright)
+	theme.SyntaxVariableColor = Adaptive(gruvboxDarkBlueBright, gruvboxLightBlueBright)
+	theme.SyntaxStringColor = Adaptive(gruvboxDarkYellowBright, gruvboxLightYellowBright)
+	theme.SyntaxNumberColor = Adaptive(gruvboxDarkPurpleBright, gruvboxLightPurpleBright)
+	theme.SyntaxTypeColor = Adaptive(gruvboxDarkYellow, gruvboxLightYellow)
+	theme.SyntaxOperatorColor = Adaptive(gruvboxDarkAquaBright, gruvboxLightAquaBright)
+	theme.SyntaxPunctuationColor = Adaptive(gruvboxDarkFg1, gruvboxLightFg1)
 
 	return theme
 }

@@ -44,7 +44,7 @@
   - `theme.Complete(profile colorprofile.Profile, trueColor, ansi256, ansi string) color.Color` — same for `CompleteColor`
   - All tea models implement `View() tea.View`
 
-- [ ] **Step 1: Verify the dependency set is publishable before any code changes**
+- [x] **Step 1: Verify the dependency set is publishable before any code changes**
 
 Run the probe exactly as written and confirm it builds:
 
@@ -78,7 +78,7 @@ go mod tidy && go build ./... && go run .
 
 Expected: `ok {...}` printed, exit 0. `github.com/charmbracelet/harmonica` resolves as a **pseudo-version** (`v0.2.0`), and `github.com/charmbracelet/ultraviolet` is **only a pseudo-version** — both are acceptable as transitive dependencies and must never be listed as direct requirements.
 
-- [ ] **Step 2: Add the v2 modules with exact pins**
+- [x] **Step 2: Add the v2 modules with exact pins**
 
 ```bash
 go get charm.land/lipgloss/v2@v2.1.1
@@ -90,7 +90,7 @@ go get github.com/charmbracelet/harmonica@v0.2.0
 
 Expected: all five resolve; `go build ./...` then fails with a bounded set of compile errors (roughly 20–40), which is the work list for the next steps.
 
-- [ ] **Step 3: Rewrite the import paths in the 48 affected files**
+- [x] **Step 3: Rewrite the import paths in the 48 affected files**
 
 Apply these substitutions to every `.go` file under `internal/` and `cmd/`, then delete the v1 requirements from `go.mod` once nothing imports them:
 
@@ -108,7 +108,7 @@ Then run `go mod tidy`. A prior attempt to do this with two overlapping `sed` pa
 
 Expected: `grep -rn 'tea tea ' internal cmd` returns nothing; remaining build errors are only the API breaks below.
 
-- [ ] **Step 4: Write the failing tests for the two risky conversions**
+- [x] **Step 4: Write the failing tests for the two risky conversions**
 
 Create `internal/tui/theme/color_test.go`:
 
@@ -152,7 +152,7 @@ func TestSpaceKeyStillMatchesAfterV2Migration(t *testing.T) {
 Run: `go test ./internal/tui/theme/ ./internal/tui/ -run 'TestAdaptive|TestSpaceKey'`
 Expected: FAIL — `theme.Adaptive` undefined.
 
-- [ ] **Step 5: Create the single conversion helper**
+- [x] **Step 5: Create the single conversion helper**
 
 Create `internal/tui/theme/color.go`:
 
@@ -185,13 +185,26 @@ func Complete(trueColor, ansi256, ansi string) color.Color {
 }
 ```
 
-`compat` is chosen over `lipgloss.LightDark` because the themes are static data
-built before the TUI has a writer; `LightDark` requires a `hasDark` decision at
-construction time, `compat` decides at render time. Pin this decision in
-`internal/app/app.go`'s init by setting `compat.HasDarkBackground` and
-`compat.Profile` from the TUI's own output once the program starts.
+**Do not import `lipgloss/v2/compat`.** It looks like the natural drop-in for v1's
+`AdaptiveColor` literals, and v1's docs point at it, but it deadlocks process
+startup: `compat`'s `init()` calls `lipgloss.HasDarkBackground(os.Stdin, os.Stdout)`,
+which writes an OSC 11 query and **blocks reading the reply**. With no TTY (a test
+runner, a pipe, a CI agent) that read never returns, so anything that reaches
+`compat` at import time hangs forever — verified: `go test ./internal/tui/theme/`
+went from 2.4 s to >11 min when `color.go` used `compat`, and the theme palettes
+are built by `init()` functions, so the query ran at import.
 
-- [ ] **Step 6: Convert `lipgloss.TerminalColor` to `image/color.Color`**
+Instead, `Adaptive` returns a lazy `color.Color` that holds both values and picks
+one in `RGBA()`. The decision is a package-level `bool` defaulting to dark, set
+by `theme.SetDarkBackground(bool)`. The only permitted query is
+`theme.QueryDarkBackground()`, called from `main` after startup or from
+`tea.BackgroundColorMsg` — never from `init`.
+
+`lipgloss.LightDark(isDark)` is the same idea but returns a fixed decision at
+construction time, so it cannot be used for palette fields built before the
+program has a writer.
+
+- [x] **Step 6: Convert `lipgloss.TerminalColor` to `image/color.Color`**
 
 Four sites take the removed interface:
 
@@ -202,7 +215,7 @@ Four sites take the removed interface:
 
 `getColorRGB` needs a real branch: v1 exposed `TerminalColor.RGBA()`; `image/color.Color` also has `RGBA()`, so the body is unchanged — but it now also receives `compat.AdaptiveColor` values, whose `RGBA()` resolves the background dependency at call time, which is the intended behaviour.
 
-- [ ] **Step 7: Convert every theme from struct literals to the helper**
+- [x] **Step 7: Convert every theme from struct literals to the helper**
 
 The 636 occurrences are struct literals of two shapes across eleven files in `internal/tui/theme/`:
 
@@ -216,7 +229,7 @@ Primary: theme.Adaptive("#cba6f7", "#cba6f7")
 
 The signature in `internal/tui/theme/theme.go` also changes: `Primary() lipgloss.AdaptiveColor` becomes `Primary() color.Color`, for all ~40 accessor methods. Do this with an editor that can rewrite a struct field and its accessor signature together; a blind `sed` will not match both.
 
-- [ ] **Step 8: Change every `View() string` to `View() tea.View`**
+- [x] **Step 8: Change every `View() string` to `View() tea.View`**
 
 Twenty-four implementers. The mechanical form:
 
@@ -236,7 +249,7 @@ Use `tea.NewView(s)` where the method only produced a string. Use the long form 
 
 Note `internal/tui/components/chat/list.go` has both `renderView()` (no signature change) and `View()`; only `View()` changes. `internal/tui/layout/container.go` and `split.go` are easy to miss because they are not components.
 
-- [ ] **Step 9: Fix the key-message API breaks**
+- [x] **Step 9: Fix the key-message API breaks**
 
 Twenty-five `tea.KeyMsg` sites. In v2 it is an interface; the press-only cases become `tea.KeyPressMsg`:
 
@@ -257,7 +270,7 @@ Then audit for the three silent breakages:
 Run: `go build ./... && go vet ./...`
 Expected: clean.
 
-- [ ] **Step 10: Verify the whole test suite still passes**
+- [x] **Step 10: Verify the whole test suite still passes**
 
 Run: `go test ./...`
 Expected: any pre-existing failure is listed here with its cause and whether it is a migration regression or was already failing on `main`:
@@ -268,20 +281,37 @@ Expected: any pre-existing failure is listed here with its cause and whether it 
 
 Fix migration regressions. Do not "fix" tests that were already failing on `main`; list them and stop.
 
-- [ ] **Step 11: Verify the Windows build and run the TUI**
+- [x] **Step 11: Verify the Windows build and run the TUI**
 
 ```bash
 GOOS=windows GOARCH=amd64 go build -o /tmp/xcli.exe .
 ./xcli -v
 ```
 
-Then run `./xcli` interactively and confirm: it starts, the chat pane renders with colour, `Ctrl+O` opens the model dialog, `/help` renders, and `Ctrl+T` cycles the theme. Record what you saw:
+Windows build links and runs (`v0.0.3-0.20261205084856-92aff898be62+dirty XX1`). Driving the
+real `appModel` interactively from a shell is not feasible here, so the same
+coverage is pinned in `internal/tui/smoke_test.go`, which starts the app,
+sizes it, opens and closes the model/theme/help/command dialogs, and confirms
+a theme switch repaints the palette. It found two real panics that compiling
+never caught:
+
+- `filepicker.Cursor().Blink = true` — v2's `Cursor()` returns nil unless the
+  input is focused, so this dereferenced nil. Removed; the default styles
+  already set `Cursor.Blink`.
+- `Ctrl+O` opened the model dialog without calling its `Init()`, so the first
+  render sliced an empty provider string. Fixed by returning
+  `a.modelDialog.Init()` from the open branch, matching the theme dialog.
 
 ```
-<record the actual observed rendering here>
+--- PASS: TestAppModelRendersAtStartup (0.19s)
 ```
 
-- [ ] **Step 12: Commit**
+Note on timing: `go test ./internal/tui/` reports ~10s wall, but a single
+trivial test in that package costs ~3s to link and ~3s to start with ~0.1s of
+CPU — viper, go-sqlite3-wasm and the rest of the 200-module graph initialising.
+Pre-existing; not introduced by this migration.
+
+- [x] **Step 12: Commit**
 
 ```bash
 git add -A

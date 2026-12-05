@@ -1,10 +1,11 @@
 package styles
 
 import (
-	"github.com/charmbracelet/glamour"
-	"github.com/charmbracelet/glamour/ansi"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/glamour/v2"
+	"charm.land/glamour/v2/ansi"
+	"fmt"
 	"github.com/getxeyronoxz/xcli/internal/tui/theme"
+	"image/color"
 )
 
 const defaultMargin = 1
@@ -274,11 +275,15 @@ func generateMarkdownStyleConfig() ansi.StyleConfig {
 	}
 }
 
-// adaptiveColorToString converts a lipgloss.AdaptiveColor to the appropriate
-// hex color string based on the current terminal background
-func adaptiveColorToString(color lipgloss.AdaptiveColor) string {
-	if lipgloss.HasDarkBackground() {
-		return color.Dark
+// adaptiveColorToString renders a theme color to the hex string glamour's
+// style tables expect. v1 read AdaptiveColor.Dark/.Light directly; v2 resolves
+// that choice at draw time, so the RGBA already reflects the right branch.
+func adaptiveColorToString(c color.Color) string {
+	r, g, b, a := c.RGBA()
+	if a > 0 && a < 0xffff {
+		r = (r * 0xffff) / a
+		g = (g * 0xffff) / a
+		b = (b * 0xffff) / a
 	}
-	return color.Light
+	return fmt.Sprintf("#%02x%02x%02x", uint8(r>>8), uint8(g>>8), uint8(b>>8))
 }

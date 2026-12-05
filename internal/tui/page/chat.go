@@ -4,9 +4,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/charmbracelet/bubbles/key"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/getxeyronoxz/xcli/internal/app"
 	"github.com/getxeyronoxz/xcli/internal/completions"
 	"github.com/getxeyronoxz/xcli/internal/message"
@@ -100,7 +100,7 @@ func (p *chatPage) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		p.session = msg
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, keyMap.ShowCompletionDialog):
 			p.showCompletionDialog = true
@@ -183,15 +183,15 @@ func (p *chatPage) GetSize() (int, int) {
 	return p.layout.GetSize()
 }
 
-func (p *chatPage) View() string {
-	layoutView := p.layout.View()
+func (p *chatPage) ViewString() string {
+	layoutView := p.layout.View().Content
 
 	if p.showCompletionDialog {
 		_, layoutHeight := p.layout.GetSize()
 		editorWidth, editorHeight := p.editor.GetSize()
 
 		p.completionDialog.SetWidth(editorWidth)
-		overlay := p.completionDialog.View()
+		overlay := p.completionDialog.ViewString()
 
 		layoutView = layout.PlaceOverlay(
 			0,
@@ -203,6 +203,10 @@ func (p *chatPage) View() string {
 	}
 
 	return layoutView
+}
+
+func (p *chatPage) View() tea.View {
+	return tea.NewView(p.ViewString())
 }
 
 func (p *chatPage) BindingKeys() []key.Binding {

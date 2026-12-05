@@ -1,11 +1,11 @@
 package dialog
 
 import (
+	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"fmt"
-	"github.com/charmbracelet/bubbles/key"
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 
 	"github.com/getxeyronoxz/xcli/internal/tui/styles"
 	"github.com/getxeyronoxz/xcli/internal/tui/theme"
@@ -70,21 +70,24 @@ func NewMultiArgumentsDialogCmp(commandID, content string, argNames []string) Mu
 	for i, name := range argNames {
 		ti := textinput.New()
 		ti.Placeholder = fmt.Sprintf("Enter value for %s...", name)
-		ti.Width = 40
+		ti.SetWidth(40)
 		ti.Prompt = ""
-		ti.PlaceholderStyle = ti.PlaceholderStyle.Background(t.Background())
-		ti.PromptStyle = ti.PromptStyle.Background(t.Background())
-		ti.TextStyle = ti.TextStyle.Background(t.Background())
+
+		styles := ti.Styles()
+		styles.Blurred.Placeholder = styles.Blurred.Placeholder.Background(t.Background())
+		styles.Blurred.Prompt = styles.Blurred.Prompt.Background(t.Background())
+		styles.Blurred.Text = styles.Blurred.Text.Background(t.Background())
 
 		// Only focus the first input initially
 		if i == 0 {
 			ti.Focus()
-			ti.PromptStyle = ti.PromptStyle.Foreground(t.Primary())
-			ti.TextStyle = ti.TextStyle.Foreground(t.Primary())
+			styles.Focused.Prompt = styles.Focused.Prompt.Foreground(t.Primary())
+			styles.Focused.Text = styles.Focused.Text.Foreground(t.Primary())
 		} else {
 			ti.Blur()
 		}
 
+		ti.SetStyles(styles)
 		inputs[i] = ti
 	}
 
@@ -118,7 +121,7 @@ func (m MultiArgumentsDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	t := theme.CurrentTheme()
 
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, key.NewBinding(key.WithKeys("esc"))):
 			return m, util.CmdHandler(CloseMultiArgumentsDialogMsg{
@@ -145,22 +148,28 @@ func (m MultiArgumentsDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.inputs[m.focusIndex].Blur()
 			m.focusIndex++
 			m.inputs[m.focusIndex].Focus()
-			m.inputs[m.focusIndex].PromptStyle = m.inputs[m.focusIndex].PromptStyle.Foreground(t.Primary())
-			m.inputs[m.focusIndex].TextStyle = m.inputs[m.focusIndex].TextStyle.Foreground(t.Primary())
+			focusStyles := m.inputs[m.focusIndex].Styles()
+			focusStyles.Focused.Prompt = focusStyles.Focused.Prompt.Foreground(t.Primary())
+			focusStyles.Focused.Text = focusStyles.Focused.Text.Foreground(t.Primary())
+			m.inputs[m.focusIndex].SetStyles(focusStyles)
 		case key.Matches(msg, key.NewBinding(key.WithKeys("tab"))):
 			// Move to the next input
 			m.inputs[m.focusIndex].Blur()
 			m.focusIndex = (m.focusIndex + 1) % len(m.inputs)
 			m.inputs[m.focusIndex].Focus()
-			m.inputs[m.focusIndex].PromptStyle = m.inputs[m.focusIndex].PromptStyle.Foreground(t.Primary())
-			m.inputs[m.focusIndex].TextStyle = m.inputs[m.focusIndex].TextStyle.Foreground(t.Primary())
+			focusStyles := m.inputs[m.focusIndex].Styles()
+			focusStyles.Focused.Prompt = focusStyles.Focused.Prompt.Foreground(t.Primary())
+			focusStyles.Focused.Text = focusStyles.Focused.Text.Foreground(t.Primary())
+			m.inputs[m.focusIndex].SetStyles(focusStyles)
 		case key.Matches(msg, key.NewBinding(key.WithKeys("shift+tab"))):
 			// Move to the previous input
 			m.inputs[m.focusIndex].Blur()
 			m.focusIndex = (m.focusIndex - 1 + len(m.inputs)) % len(m.inputs)
 			m.inputs[m.focusIndex].Focus()
-			m.inputs[m.focusIndex].PromptStyle = m.inputs[m.focusIndex].PromptStyle.Foreground(t.Primary())
-			m.inputs[m.focusIndex].TextStyle = m.inputs[m.focusIndex].TextStyle.Foreground(t.Primary())
+			focusStyles := m.inputs[m.focusIndex].Styles()
+			focusStyles.Focused.Prompt = focusStyles.Focused.Prompt.Foreground(t.Primary())
+			focusStyles.Focused.Text = focusStyles.Focused.Text.Foreground(t.Primary())
+			m.inputs[m.focusIndex].SetStyles(focusStyles)
 		}
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
@@ -176,7 +185,7 @@ func (m MultiArgumentsDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 // View implements tea.Model.
-func (m MultiArgumentsDialogCmp) View() string {
+func (m MultiArgumentsDialogCmp) ViewString() string {
 	t := theme.CurrentTheme()
 	baseStyle := styles.BaseStyle()
 
@@ -243,6 +252,10 @@ func (m MultiArgumentsDialogCmp) View() string {
 		Background(t.Background()).
 		Width(lipgloss.Width(content) + 4).
 		Render(content)
+}
+
+func (m MultiArgumentsDialogCmp) View() tea.View {
+	return tea.NewView(m.ViewString())
 }
 
 // SetSize sets the size of the component.

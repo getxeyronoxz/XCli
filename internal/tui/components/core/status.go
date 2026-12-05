@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/getxeyronoxz/xcli/internal/config"
 	"github.com/getxeyronoxz/xcli/internal/llm/models"
 	"github.com/getxeyronoxz/xcli/internal/lsp"
@@ -20,6 +20,7 @@ import (
 )
 
 type StatusCmp interface {
+	ViewString() string
 	tea.Model
 }
 
@@ -139,7 +140,7 @@ func renderStatusline(sessionID string) string {
 	return replacer.Replace(cfg.Statusline.Format) + " "
 }
 
-func (m statusCmp) View() string {
+func (m statusCmp) ViewString() string {
 	t := theme.CurrentTheme()
 	modelID := models.ModelID(config.Get().Model)
 	model := models.SupportedModels[modelID]
@@ -200,6 +201,10 @@ func (m statusCmp) View() string {
 	status += diagnostics
 	status += m.model()
 	return status
+}
+
+func (m statusCmp) View() tea.View {
+	return tea.NewView(m.ViewString())
 }
 
 func (m *statusCmp) projectDiagnostics() string {

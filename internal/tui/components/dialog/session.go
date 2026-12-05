@@ -1,9 +1,9 @@
 package dialog
 
 import (
-	"github.com/charmbracelet/bubbles/key"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/getxeyronoxz/xcli/internal/session"
 	"github.com/getxeyronoxz/xcli/internal/tui/layout"
 	"github.com/getxeyronoxz/xcli/internal/tui/styles"
@@ -21,6 +21,7 @@ type CloseSessionDialogMsg struct{}
 
 // SessionDialog interface for the session switching dialog
 type SessionDialog interface {
+	ViewString() string
 	tea.Model
 	layout.Bindings
 	SetSessions(sessions []session.Session)
@@ -77,7 +78,7 @@ func (s *sessionDialogCmp) Init() tea.Cmd {
 
 func (s *sessionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, sessionKeys.Up) || key.Matches(msg, sessionKeys.K):
 			if s.selectedIdx > 0 {
@@ -105,7 +106,7 @@ func (s *sessionDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return s, nil
 }
 
-func (s *sessionDialogCmp) View() string {
+func (s *sessionDialogCmp) ViewString() string {
 	t := theme.CurrentTheme()
 	baseStyle := styles.BaseStyle()
 
@@ -183,6 +184,10 @@ func (s *sessionDialogCmp) View() string {
 		BorderForeground(t.TextMuted()).
 		Width(lipgloss.Width(content) + 4).
 		Render(content)
+}
+
+func (s *sessionDialogCmp) View() tea.View {
+	return tea.NewView(s.ViewString())
 }
 
 func (s *sessionDialogCmp) BindingKeys() []key.Binding {

@@ -1,8 +1,6 @@
 package theme
 
-import (
-	"github.com/charmbracelet/lipgloss"
-)
+import ()
 
 // Flexoki color palette constants
 const (
@@ -54,224 +52,71 @@ func NewFlexokiTheme() *FlexokiTheme {
 	theme := &FlexokiTheme{}
 
 	// Base colors
-	theme.PrimaryColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBlue400,
-		Light: flexokiBlue600,
-	}
-	theme.SecondaryColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiPurple400,
-		Light: flexokiPurple600,
-	}
-	theme.AccentColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiOrange400,
-		Light: flexokiOrange600,
-	}
+	theme.PrimaryColor = Adaptive(flexokiBlue400, flexokiBlue600)
+	theme.SecondaryColor = Adaptive(flexokiPurple400, flexokiPurple600)
+	theme.AccentColor = Adaptive(flexokiOrange400, flexokiOrange600)
 
 	// Status colors
-	theme.ErrorColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiRed400,
-		Light: flexokiRed600,
-	}
-	theme.WarningColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiYellow400,
-		Light: flexokiYellow600,
-	}
-	theme.SuccessColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiGreen400,
-		Light: flexokiGreen600,
-	}
-	theme.InfoColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiCyan400,
-		Light: flexokiCyan600,
-	}
+	theme.ErrorColor = Adaptive(flexokiRed400, flexokiRed600)
+	theme.WarningColor = Adaptive(flexokiYellow400, flexokiYellow600)
+	theme.SuccessColor = Adaptive(flexokiGreen400, flexokiGreen600)
+	theme.InfoColor = Adaptive(flexokiCyan400, flexokiCyan600)
 
 	// Text colors
-	theme.TextColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase300,
-		Light: flexokiBase600,
-	}
-	theme.TextMutedColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase700,
-		Light: flexokiBase500,
-	}
-	theme.TextEmphasizedColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiYellow400,
-		Light: flexokiYellow600,
-	}
+	theme.TextColor = Adaptive(flexokiBase300, flexokiBase600)
+	theme.TextMutedColor = Adaptive(flexokiBase700, flexokiBase500)
+	theme.TextEmphasizedColor = Adaptive(flexokiYellow400, flexokiYellow600)
 
 	// Background colors
-	theme.BackgroundColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBlack,
-		Light: flexokiPaper,
-	}
-	theme.BackgroundSecondaryColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase950,
-		Light: flexokiBase50,
-	}
-	theme.BackgroundDarkerColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase900,
-		Light: flexokiBase100,
-	}
+	theme.BackgroundColor = Adaptive(flexokiBlack, flexokiPaper)
+	theme.BackgroundSecondaryColor = Adaptive(flexokiBase950, flexokiBase50)
+	theme.BackgroundDarkerColor = Adaptive(flexokiBase900, flexokiBase100)
 
 	// Border colors
-	theme.BorderNormalColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase900,
-		Light: flexokiBase100,
-	}
-	theme.BorderFocusedColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBlue400,
-		Light: flexokiBlue600,
-	}
-	theme.BorderDimColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase850,
-		Light: flexokiBase150,
-	}
+	theme.BorderNormalColor = Adaptive(flexokiBase900, flexokiBase100)
+	theme.BorderFocusedColor = Adaptive(flexokiBlue400, flexokiBlue600)
+	theme.BorderDimColor = Adaptive(flexokiBase850, flexokiBase150)
 
 	// Diff view colors
-	theme.DiffAddedColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiGreen400,
-		Light: flexokiGreen600,
-	}
-	theme.DiffRemovedColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiRed400,
-		Light: flexokiRed600,
-	}
-	theme.DiffContextColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase700,
-		Light: flexokiBase500,
-	}
-	theme.DiffHunkHeaderColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase700,
-		Light: flexokiBase500,
-	}
-	theme.DiffHighlightAddedColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiGreen400,
-		Light: flexokiGreen600,
-	}
-	theme.DiffHighlightRemovedColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiRed400,
-		Light: flexokiRed600,
-	}
-	theme.DiffAddedBgColor = lipgloss.AdaptiveColor{
-		Dark:  "#1D2419", // Darker green background
-		Light: "#EFF2E2", // Light green background
-	}
-	theme.DiffRemovedBgColor = lipgloss.AdaptiveColor{
-		Dark:  "#241919", // Darker red background
-		Light: "#F2E2E2", // Light red background
-	}
-	theme.DiffContextBgColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBlack,
-		Light: flexokiPaper,
-	}
-	theme.DiffLineNumberColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase700,
-		Light: flexokiBase500,
-	}
-	theme.DiffAddedLineNumberBgColor = lipgloss.AdaptiveColor{
-		Dark:  "#1A2017", // Slightly darker green
-		Light: "#E5EBD9", // Light green
-	}
-	theme.DiffRemovedLineNumberBgColor = lipgloss.AdaptiveColor{
-		Dark:  "#201717", // Slightly darker red
-		Light: "#EBD9D9", // Light red
-	}
+	theme.DiffAddedColor = Adaptive(flexokiGreen400, flexokiGreen600)
+	theme.DiffRemovedColor = Adaptive(flexokiRed400, flexokiRed600)
+	theme.DiffContextColor = Adaptive(flexokiBase700, flexokiBase500)
+	theme.DiffHunkHeaderColor = Adaptive(flexokiBase700, flexokiBase500)
+	theme.DiffHighlightAddedColor = Adaptive(flexokiGreen400, flexokiGreen600)
+	theme.DiffHighlightRemovedColor = Adaptive(flexokiRed400, flexokiRed600)
+	theme.DiffAddedBgColor = Adaptive("#1D2419", "#EFF2E2")
+	theme.DiffRemovedBgColor = Adaptive("#241919", "#F2E2E2")
+	theme.DiffContextBgColor = Adaptive(flexokiBlack, flexokiPaper)
+	theme.DiffLineNumberColor = Adaptive(flexokiBase700, flexokiBase500)
+	theme.DiffAddedLineNumberBgColor = Adaptive("#1A2017", "#E5EBD9")
+	theme.DiffRemovedLineNumberBgColor = Adaptive("#201717", "#EBD9D9")
 
 	// Markdown colors
-	theme.MarkdownTextColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase300,
-		Light: flexokiBase600,
-	}
-	theme.MarkdownHeadingColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiYellow400,
-		Light: flexokiYellow600,
-	}
-	theme.MarkdownLinkColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiCyan400,
-		Light: flexokiCyan600,
-	}
-	theme.MarkdownLinkTextColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiMagenta400,
-		Light: flexokiMagenta600,
-	}
-	theme.MarkdownCodeColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiGreen400,
-		Light: flexokiGreen600,
-	}
-	theme.MarkdownBlockQuoteColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiCyan400,
-		Light: flexokiCyan600,
-	}
-	theme.MarkdownEmphColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiYellow400,
-		Light: flexokiYellow600,
-	}
-	theme.MarkdownStrongColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiOrange400,
-		Light: flexokiOrange600,
-	}
-	theme.MarkdownHorizontalRuleColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase800,
-		Light: flexokiBase200,
-	}
-	theme.MarkdownListItemColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBlue400,
-		Light: flexokiBlue600,
-	}
-	theme.MarkdownListEnumerationColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBlue400,
-		Light: flexokiBlue600,
-	}
-	theme.MarkdownImageColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiPurple400,
-		Light: flexokiPurple600,
-	}
-	theme.MarkdownImageTextColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiMagenta400,
-		Light: flexokiMagenta600,
-	}
-	theme.MarkdownCodeBlockColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase300,
-		Light: flexokiBase600,
-	}
+	theme.MarkdownTextColor = Adaptive(flexokiBase300, flexokiBase600)
+	theme.MarkdownHeadingColor = Adaptive(flexokiYellow400, flexokiYellow600)
+	theme.MarkdownLinkColor = Adaptive(flexokiCyan400, flexokiCyan600)
+	theme.MarkdownLinkTextColor = Adaptive(flexokiMagenta400, flexokiMagenta600)
+	theme.MarkdownCodeColor = Adaptive(flexokiGreen400, flexokiGreen600)
+	theme.MarkdownBlockQuoteColor = Adaptive(flexokiCyan400, flexokiCyan600)
+	theme.MarkdownEmphColor = Adaptive(flexokiYellow400, flexokiYellow600)
+	theme.MarkdownStrongColor = Adaptive(flexokiOrange400, flexokiOrange600)
+	theme.MarkdownHorizontalRuleColor = Adaptive(flexokiBase800, flexokiBase200)
+	theme.MarkdownListItemColor = Adaptive(flexokiBlue400, flexokiBlue600)
+	theme.MarkdownListEnumerationColor = Adaptive(flexokiBlue400, flexokiBlue600)
+	theme.MarkdownImageColor = Adaptive(flexokiPurple400, flexokiPurple600)
+	theme.MarkdownImageTextColor = Adaptive(flexokiMagenta400, flexokiMagenta600)
+	theme.MarkdownCodeBlockColor = Adaptive(flexokiBase300, flexokiBase600)
 
 	// Syntax highlighting colors (based on Flexoki's mappings)
-	theme.SyntaxCommentColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase700, // tx-3
-		Light: flexokiBase300, // tx-3
-	}
-	theme.SyntaxKeywordColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiGreen400, // gr
-		Light: flexokiGreen600, // gr
-	}
-	theme.SyntaxFunctionColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiOrange400, // or
-		Light: flexokiOrange600, // or
-	}
-	theme.SyntaxVariableColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBlue400, // bl
-		Light: flexokiBlue600, // bl
-	}
-	theme.SyntaxStringColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiCyan400, // cy
-		Light: flexokiCyan600, // cy
-	}
-	theme.SyntaxNumberColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiPurple400, // pu
-		Light: flexokiPurple600, // pu
-	}
-	theme.SyntaxTypeColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiYellow400, // ye
-		Light: flexokiYellow600, // ye
-	}
-	theme.SyntaxOperatorColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase500, // tx-2
-		Light: flexokiBase500, // tx-2
-	}
-	theme.SyntaxPunctuationColor = lipgloss.AdaptiveColor{
-		Dark:  flexokiBase500, // tx-2
-		Light: flexokiBase500, // tx-2
-	}
+	theme.SyntaxCommentColor = Adaptive(flexokiBase700, flexokiBase300)
+	theme.SyntaxKeywordColor = Adaptive(flexokiGreen400, flexokiGreen600)
+	theme.SyntaxFunctionColor = Adaptive(flexokiOrange400, flexokiOrange600)
+	theme.SyntaxVariableColor = Adaptive(flexokiBlue400, flexokiBlue600)
+	theme.SyntaxStringColor = Adaptive(flexokiCyan400, flexokiCyan600)
+	theme.SyntaxNumberColor = Adaptive(flexokiPurple400, flexokiPurple600)
+	theme.SyntaxTypeColor = Adaptive(flexokiYellow400, flexokiYellow600)
+	theme.SyntaxOperatorColor = Adaptive(flexokiBase500, flexokiBase500)
+	theme.SyntaxPunctuationColor = Adaptive(flexokiBase500, flexokiBase500)
 
 	return theme
 }

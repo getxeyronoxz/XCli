@@ -1,8 +1,6 @@
 package theme
 
-import (
-	"github.com/charmbracelet/lipgloss"
-)
+import ()
 
 // TronTheme implements the Theme interface with Tron-inspired colors.
 // It provides both dark and light variants, though Tron is primarily a dark theme.
@@ -48,224 +46,71 @@ func NewTronTheme() *TronTheme {
 	theme := &TronTheme{}
 
 	// Base colors
-	theme.PrimaryColor = lipgloss.AdaptiveColor{
-		Dark:  darkCyan,
-		Light: lightCyan,
-	}
-	theme.SecondaryColor = lipgloss.AdaptiveColor{
-		Dark:  darkBlue,
-		Light: lightBlue,
-	}
-	theme.AccentColor = lipgloss.AdaptiveColor{
-		Dark:  darkOrange,
-		Light: lightOrange,
-	}
+	theme.PrimaryColor = Adaptive(darkCyan, lightCyan)
+	theme.SecondaryColor = Adaptive(darkBlue, lightBlue)
+	theme.AccentColor = Adaptive(darkOrange, lightOrange)
 
 	// Status colors
-	theme.ErrorColor = lipgloss.AdaptiveColor{
-		Dark:  darkRed,
-		Light: lightRed,
-	}
-	theme.WarningColor = lipgloss.AdaptiveColor{
-		Dark:  darkOrange,
-		Light: lightOrange,
-	}
-	theme.SuccessColor = lipgloss.AdaptiveColor{
-		Dark:  darkGreen,
-		Light: lightGreen,
-	}
-	theme.InfoColor = lipgloss.AdaptiveColor{
-		Dark:  darkCyan,
-		Light: lightCyan,
-	}
+	theme.ErrorColor = Adaptive(darkRed, lightRed)
+	theme.WarningColor = Adaptive(darkOrange, lightOrange)
+	theme.SuccessColor = Adaptive(darkGreen, lightGreen)
+	theme.InfoColor = Adaptive(darkCyan, lightCyan)
 
 	// Text colors
-	theme.TextColor = lipgloss.AdaptiveColor{
-		Dark:  darkForeground,
-		Light: lightForeground,
-	}
-	theme.TextMutedColor = lipgloss.AdaptiveColor{
-		Dark:  darkComment,
-		Light: lightComment,
-	}
-	theme.TextEmphasizedColor = lipgloss.AdaptiveColor{
-		Dark:  darkYellow,
-		Light: lightYellow,
-	}
+	theme.TextColor = Adaptive(darkForeground, lightForeground)
+	theme.TextMutedColor = Adaptive(darkComment, lightComment)
+	theme.TextEmphasizedColor = Adaptive(darkYellow, lightYellow)
 
 	// Background colors
-	theme.BackgroundColor = lipgloss.AdaptiveColor{
-		Dark:  darkBackground,
-		Light: lightBackground,
-	}
-	theme.BackgroundSecondaryColor = lipgloss.AdaptiveColor{
-		Dark:  darkCurrentLine,
-		Light: lightCurrentLine,
-	}
-	theme.BackgroundDarkerColor = lipgloss.AdaptiveColor{
-		Dark:  "#070d14", // Slightly darker than background
-		Light: "#ffffff", // Slightly lighter than background
-	}
+	theme.BackgroundColor = Adaptive(darkBackground, lightBackground)
+	theme.BackgroundSecondaryColor = Adaptive(darkCurrentLine, lightCurrentLine)
+	theme.BackgroundDarkerColor = Adaptive("#070d14", "#ffffff")
 
 	// Border colors
-	theme.BorderNormalColor = lipgloss.AdaptiveColor{
-		Dark:  darkBorder,
-		Light: lightBorder,
-	}
-	theme.BorderFocusedColor = lipgloss.AdaptiveColor{
-		Dark:  darkCyan,
-		Light: lightCyan,
-	}
-	theme.BorderDimColor = lipgloss.AdaptiveColor{
-		Dark:  darkSelection,
-		Light: lightSelection,
-	}
+	theme.BorderNormalColor = Adaptive(darkBorder, lightBorder)
+	theme.BorderFocusedColor = Adaptive(darkCyan, lightCyan)
+	theme.BorderDimColor = Adaptive(darkSelection, lightSelection)
 
 	// Diff view colors
-	theme.DiffAddedColor = lipgloss.AdaptiveColor{
-		Dark:  darkGreen,
-		Light: lightGreen,
-	}
-	theme.DiffRemovedColor = lipgloss.AdaptiveColor{
-		Dark:  darkRed,
-		Light: lightRed,
-	}
-	theme.DiffContextColor = lipgloss.AdaptiveColor{
-		Dark:  darkComment,
-		Light: lightComment,
-	}
-	theme.DiffHunkHeaderColor = lipgloss.AdaptiveColor{
-		Dark:  darkBlue,
-		Light: lightBlue,
-	}
-	theme.DiffHighlightAddedColor = lipgloss.AdaptiveColor{
-		Dark:  "#00ff8f",
-		Light: "#a5d6a7",
-	}
-	theme.DiffHighlightRemovedColor = lipgloss.AdaptiveColor{
-		Dark:  "#ff3333",
-		Light: "#ef9a9a",
-	}
-	theme.DiffAddedBgColor = lipgloss.AdaptiveColor{
-		Dark:  "#0a2a1a",
-		Light: "#e8f5e9",
-	}
-	theme.DiffRemovedBgColor = lipgloss.AdaptiveColor{
-		Dark:  "#2a0a0a",
-		Light: "#ffebee",
-	}
-	theme.DiffContextBgColor = lipgloss.AdaptiveColor{
-		Dark:  darkBackground,
-		Light: lightBackground,
-	}
-	theme.DiffLineNumberColor = lipgloss.AdaptiveColor{
-		Dark:  darkComment,
-		Light: lightComment,
-	}
-	theme.DiffAddedLineNumberBgColor = lipgloss.AdaptiveColor{
-		Dark:  "#082015",
-		Light: "#c8e6c9",
-	}
-	theme.DiffRemovedLineNumberBgColor = lipgloss.AdaptiveColor{
-		Dark:  "#200808",
-		Light: "#ffcdd2",
-	}
+	theme.DiffAddedColor = Adaptive(darkGreen, lightGreen)
+	theme.DiffRemovedColor = Adaptive(darkRed, lightRed)
+	theme.DiffContextColor = Adaptive(darkComment, lightComment)
+	theme.DiffHunkHeaderColor = Adaptive(darkBlue, lightBlue)
+	theme.DiffHighlightAddedColor = Adaptive("#00ff8f", "#a5d6a7")
+	theme.DiffHighlightRemovedColor = Adaptive("#ff3333", "#ef9a9a")
+	theme.DiffAddedBgColor = Adaptive("#0a2a1a", "#e8f5e9")
+	theme.DiffRemovedBgColor = Adaptive("#2a0a0a", "#ffebee")
+	theme.DiffContextBgColor = Adaptive(darkBackground, lightBackground)
+	theme.DiffLineNumberColor = Adaptive(darkComment, lightComment)
+	theme.DiffAddedLineNumberBgColor = Adaptive("#082015", "#c8e6c9")
+	theme.DiffRemovedLineNumberBgColor = Adaptive("#200808", "#ffcdd2")
 
 	// Markdown colors
-	theme.MarkdownTextColor = lipgloss.AdaptiveColor{
-		Dark:  darkForeground,
-		Light: lightForeground,
-	}
-	theme.MarkdownHeadingColor = lipgloss.AdaptiveColor{
-		Dark:  darkCyan,
-		Light: lightCyan,
-	}
-	theme.MarkdownLinkColor = lipgloss.AdaptiveColor{
-		Dark:  darkBlue,
-		Light: lightBlue,
-	}
-	theme.MarkdownLinkTextColor = lipgloss.AdaptiveColor{
-		Dark:  darkCyan,
-		Light: lightCyan,
-	}
-	theme.MarkdownCodeColor = lipgloss.AdaptiveColor{
-		Dark:  darkGreen,
-		Light: lightGreen,
-	}
-	theme.MarkdownBlockQuoteColor = lipgloss.AdaptiveColor{
-		Dark:  darkYellow,
-		Light: lightYellow,
-	}
-	theme.MarkdownEmphColor = lipgloss.AdaptiveColor{
-		Dark:  darkYellow,
-		Light: lightYellow,
-	}
-	theme.MarkdownStrongColor = lipgloss.AdaptiveColor{
-		Dark:  darkOrange,
-		Light: lightOrange,
-	}
-	theme.MarkdownHorizontalRuleColor = lipgloss.AdaptiveColor{
-		Dark:  darkComment,
-		Light: lightComment,
-	}
-	theme.MarkdownListItemColor = lipgloss.AdaptiveColor{
-		Dark:  darkBlue,
-		Light: lightBlue,
-	}
-	theme.MarkdownListEnumerationColor = lipgloss.AdaptiveColor{
-		Dark:  darkCyan,
-		Light: lightCyan,
-	}
-	theme.MarkdownImageColor = lipgloss.AdaptiveColor{
-		Dark:  darkBlue,
-		Light: lightBlue,
-	}
-	theme.MarkdownImageTextColor = lipgloss.AdaptiveColor{
-		Dark:  darkCyan,
-		Light: lightCyan,
-	}
-	theme.MarkdownCodeBlockColor = lipgloss.AdaptiveColor{
-		Dark:  darkForeground,
-		Light: lightForeground,
-	}
+	theme.MarkdownTextColor = Adaptive(darkForeground, lightForeground)
+	theme.MarkdownHeadingColor = Adaptive(darkCyan, lightCyan)
+	theme.MarkdownLinkColor = Adaptive(darkBlue, lightBlue)
+	theme.MarkdownLinkTextColor = Adaptive(darkCyan, lightCyan)
+	theme.MarkdownCodeColor = Adaptive(darkGreen, lightGreen)
+	theme.MarkdownBlockQuoteColor = Adaptive(darkYellow, lightYellow)
+	theme.MarkdownEmphColor = Adaptive(darkYellow, lightYellow)
+	theme.MarkdownStrongColor = Adaptive(darkOrange, lightOrange)
+	theme.MarkdownHorizontalRuleColor = Adaptive(darkComment, lightComment)
+	theme.MarkdownListItemColor = Adaptive(darkBlue, lightBlue)
+	theme.MarkdownListEnumerationColor = Adaptive(darkCyan, lightCyan)
+	theme.MarkdownImageColor = Adaptive(darkBlue, lightBlue)
+	theme.MarkdownImageTextColor = Adaptive(darkCyan, lightCyan)
+	theme.MarkdownCodeBlockColor = Adaptive(darkForeground, lightForeground)
 
 	// Syntax highlighting colors
-	theme.SyntaxCommentColor = lipgloss.AdaptiveColor{
-		Dark:  darkComment,
-		Light: lightComment,
-	}
-	theme.SyntaxKeywordColor = lipgloss.AdaptiveColor{
-		Dark:  darkCyan,
-		Light: lightCyan,
-	}
-	theme.SyntaxFunctionColor = lipgloss.AdaptiveColor{
-		Dark:  darkGreen,
-		Light: lightGreen,
-	}
-	theme.SyntaxVariableColor = lipgloss.AdaptiveColor{
-		Dark:  darkOrange,
-		Light: lightOrange,
-	}
-	theme.SyntaxStringColor = lipgloss.AdaptiveColor{
-		Dark:  darkYellow,
-		Light: lightYellow,
-	}
-	theme.SyntaxNumberColor = lipgloss.AdaptiveColor{
-		Dark:  darkBlue,
-		Light: lightBlue,
-	}
-	theme.SyntaxTypeColor = lipgloss.AdaptiveColor{
-		Dark:  darkPurple,
-		Light: lightPurple,
-	}
-	theme.SyntaxOperatorColor = lipgloss.AdaptiveColor{
-		Dark:  darkPink,
-		Light: lightPink,
-	}
-	theme.SyntaxPunctuationColor = lipgloss.AdaptiveColor{
-		Dark:  darkForeground,
-		Light: lightForeground,
-	}
+	theme.SyntaxCommentColor = Adaptive(darkComment, lightComment)
+	theme.SyntaxKeywordColor = Adaptive(darkCyan, lightCyan)
+	theme.SyntaxFunctionColor = Adaptive(darkGreen, lightGreen)
+	theme.SyntaxVariableColor = Adaptive(darkOrange, lightOrange)
+	theme.SyntaxStringColor = Adaptive(darkYellow, lightYellow)
+	theme.SyntaxNumberColor = Adaptive(darkBlue, lightBlue)
+	theme.SyntaxTypeColor = Adaptive(darkPurple, lightPurple)
+	theme.SyntaxOperatorColor = Adaptive(darkPink, lightPink)
+	theme.SyntaxPunctuationColor = Adaptive(darkForeground, lightForeground)
 
 	return theme
 }

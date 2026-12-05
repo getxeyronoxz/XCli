@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/key"
-	"github.com/charmbracelet/bubbles/viewport"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/getxeyronoxz/xcli/internal/logging"
 	"github.com/getxeyronoxz/xcli/internal/tui/layout"
 	"github.com/getxeyronoxz/xcli/internal/tui/styles"
@@ -114,9 +114,13 @@ func getLevelStyle(level string) lipgloss.Style {
 	}
 }
 
-func (i *detailCmp) View() string {
+func (i *detailCmp) ViewString() string {
 	t := theme.CurrentTheme()
 	return styles.ForceReplaceBackgroundWithLipgloss(i.viewport.View(), t.Background())
+}
+
+func (i *detailCmp) View() tea.View {
+	return tea.NewView(i.ViewString())
 }
 
 func (i *detailCmp) GetSize() (int, int) {
@@ -126,8 +130,8 @@ func (i *detailCmp) GetSize() (int, int) {
 func (i *detailCmp) SetSize(width int, height int) tea.Cmd {
 	i.width = width
 	i.height = height
-	i.viewport.Width = i.width
-	i.viewport.Height = i.height
+	i.viewport.SetWidth(i.width)
+	i.viewport.SetHeight(i.height)
 	i.updateContent()
 	return nil
 }
@@ -138,6 +142,6 @@ func (i *detailCmp) BindingKeys() []key.Binding {
 
 func NewLogsDetails() DetailComponent {
 	return &detailCmp{
-		viewport: viewport.New(0, 0),
+		viewport: viewport.New(),
 	}
 }

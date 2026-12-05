@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/getxeyronoxz/xcli/internal/app"
 	"github.com/getxeyronoxz/xcli/internal/config"
 	"github.com/getxeyronoxz/xcli/internal/db"
@@ -147,9 +147,10 @@ to assist developers in writing, debugging, and understanding code directly from
 		// Interactive mode
 		// Set up the TUI
 		zone.NewGlobal()
+		// v2 moved the alternate screen from a program option to a
+		// property of tea.View; appModel.View sets it.
 		program := tea.NewProgram(
 			tui.New(app),
-			tea.WithAltScreen(),
 		)
 
 		// Setup the subscriptions, this will send services events to the TUI
