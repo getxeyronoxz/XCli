@@ -127,6 +127,9 @@ func (m *modelDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.switchProvider(1)
 			}
 		case key.Matches(msg, modelKeys.Enter):
+			if len(m.models) == 0 {
+				return m, nil
+			}
 			util.ReportInfo(fmt.Sprintf("selected model: %s", m.models[m.selectedIdx].Name))
 			return m, util.CmdHandler(ModelSelectedMsg{Model: m.models[m.selectedIdx]})
 		case key.Matches(msg, modelKeys.Escape):
@@ -142,6 +145,9 @@ func (m *modelDialogCmp) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // moveSelectionUp moves the selection up or wraps to bottom
 func (m *modelDialogCmp) moveSelectionUp() {
+	if len(m.models) == 0 {
+		return
+	}
 	if m.selectedIdx > 0 {
 		m.selectedIdx--
 	} else {
@@ -157,6 +163,9 @@ func (m *modelDialogCmp) moveSelectionUp() {
 
 // moveSelectionDown moves the selection down or wraps to top
 func (m *modelDialogCmp) moveSelectionDown() {
+	if len(m.models) == 0 {
+		return
+	}
 	if m.selectedIdx < len(m.models)-1 {
 		m.selectedIdx++
 	} else {
@@ -171,6 +180,9 @@ func (m *modelDialogCmp) moveSelectionDown() {
 }
 
 func (m *modelDialogCmp) switchProvider(offset int) {
+	if len(m.availableProviders) == 0 {
+		return
+	}
 	newOffset := m.hScrollOffset + offset
 
 	// Ensure we stay within bounds
@@ -190,14 +202,20 @@ func (m *modelDialogCmp) ViewString() string {
 	t := theme.CurrentTheme()
 	baseStyle := styles.BaseStyle()
 
-	// Capitalize first letter of provider name
-	providerName := strings.ToUpper(string(m.provider)[:1]) + string(m.provider[1:])
+	// Capitalize first letter of provider name. With no provider configured
+	// yet the name is empty; slicing [:1] would panic, so fall back to a
+	// plain title (the setup lines below explain what to do).
+	titleText := "Select Model"
+	if m.provider != "" {
+		providerName := strings.ToUpper(string(m.provider)[:1]) + string(m.provider[1:])
+		titleText = fmt.Sprintf("Select %s Model", providerName)
+	}
 	title := baseStyle.
 		Foreground(t.Primary()).
 		Bold(true).
 		Width(maxDialogWidth).
 		Padding(0, 0, 1).
-		Render(fmt.Sprintf("Select %s Model", providerName))
+		Render(titleText)
 
 	// Render visible models
 	endIdx := min(m.scrollOffset+numVisibleModels, len(m.models))
@@ -210,6 +228,16 @@ func (m *modelDialogCmp) ViewString() string {
 				Foreground(t.Background()).Bold(true)
 		}
 		modelItems = append(modelItems, itemStyle.Render(m.models[i].Name))
+	}
+
+	if len(m.models) == 0 {
+		for _, line := range []string{
+			"No providers configured yet.",
+			"Set a provider API key in",
+			"~/.xcli.json, then restart xcli.",
+		} {
+			modelItems = append(modelItems, baseStyle.Width(maxDialogWidth).Render(line))
+		}
 	}
 
 	scrollIndicator := m.getScrollIndicators(maxDialogWidth)

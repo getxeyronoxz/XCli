@@ -3,22 +3,23 @@
 All notable changes to XCli are documented in this file.
 
 XCli uses semantic versions together with a **codename**. The codename is
-shown next to the version (`xcli -v` → `v0.0.3 XX1`).
+shown next to the version (`xcli -v` → `v0.0.3 XX2`).
 
-The codename rides the release line, so every `0.0.x` release carries `XX1`:
+The codename is a build counter that rises once per release, so the previous
+`v0.0.3 XX1` build became `v0.0.3 XX2`:
 
 | Line | Codename |
 | --- | --- |
-| `0.0.x` | XX1 |
-| `0.1.x` | XX2 |
-| `0.2.x` | XX3 |
-| `1.0.x` | XX4 |
+| `0.0.x` | XX2 |
+| `0.1.x` | XX3 |
+| `0.2.x` | XX4 |
+| `1.0.x` | XX5 |
 
 Fixes are folded into the current version. The version number only changes
 when a release line brings new features, so the version you install always
 tells you which feature set you have.
 
-## [v0.0.3] - XX1 - 2026-12-05
+## [v0.0.3] - XX2 - 2026-12-05
 
 ### Added
 - The TUI now runs on the Charm v2 stack: bubbletea, lipgloss, bubbles and
@@ -43,6 +44,15 @@ tells you which feature set you have.
 - The file picker no longer dereferences a nil cursor at construction.
 - `Ctrl+O` initialises the model dialog before its first render, which
   previously sliced an empty provider name and panicked.
+- Running `xcli` with no provider configured now opens the TUI instead of
+  exiting before first paint: a banner names the missing key, the status bar
+  shows `Unknown`, and sending a message reports the missing provider.
+  `-p` and `--headless` still fail fast with the setup instructions.
+- Running the TUI with piped stdin/stdout now exits immediately pointing at
+  `-p`/`--headless`, instead of hanging inside bubbletea waiting for input
+  that can never arrive.
+- The model picker no longer panics when no provider is configured; it
+  shows how to set one up and closes on `esc`.
 
 ## [v0.0.2] - XX1 - 2026-12-04
 

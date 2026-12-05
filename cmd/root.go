@@ -41,7 +41,10 @@ or add it to ~/.xcli.json:
 Then run xcli again.`
 
 var rootCmd = &cobra.Command{Use: "xcli",
-	Short: "Terminal-based AI assistant for software development",
+	// Startup errors already carry the actionable message; dumping the full
+	// usage text on every one of them buries it.
+	SilenceUsage: true,
+	Short:        "Terminal-based AI assistant for software development",
 	Long: `XCli is a powerful terminal-based AI assistant that helps with software development tasks.
 It provides an interactive chat interface with AI capabilities, code analysis, and LSP integration
 to assist developers in writing, debugging, and understanding code directly from the terminal.`,
@@ -107,9 +110,20 @@ to assist developers in writing, debugging, and understanding code directly from
 		}
 
 		// Fail early with an actionable message when no provider is set up,
-		// otherwise the error would be a cryptic "model not supported".
-		if config.Get().Model == "" {
+		// otherwise the error would be a cryptic "model not supported". Only
+		// the non-interactive modes fail here: the TUI opens without a model
+		// (status bar shows "Unknown", sending a message reports the missing
+		// provider), the way opencode and Crush land on a setup surface
+		// instead of exiting before first paint.
+		if providerRequired(prompt, headless) && config.Get().Model == "" {
 			return errors.New(noProviderMessage)
+		}
+
+		// The TUI needs a real terminal on both ends. With piped stdin or
+		// stdout bubbletea waits forever for input that can never arrive, so
+		// refuse early and point at the modes that work without one.
+		if err := checkInteractiveTerminal(prompt, headless, isTerminalFile(os.Stdin), isTerminalFile(os.Stdout)); err != nil {
+			return err
 		}
 
 		// Connect DB, this will also run migrations
@@ -310,6 +324,38 @@ func setupSubscriptions(app *app.App, parentCtx context.Context) (chan tea.Msg, 
 		}
 	}
 	return ch, cleanupFunc
+}
+
+// providerRequired reports whether this invocation cannot proceed without a
+// configured model. Interactive mode can: it opens with no model and guides
+// the user to configure one.
+func providerRequired(prompt string, headless bool) bool {
+	return prompt != "" || headless
+}
+
+// checkInteractiveTerminal rejects interactive runs whose stdin or stdout is
+// not a terminal. Non-interactive modes never need one.
+func checkInteractiveTerminal(prompt string, headless bool, stdinIsTTY, stdoutIsTTY bool) error {
+	if prompt != "" || headless {
+		return nil
+	}
+	if stdinIsTTY && stdoutIsTTY {
+		return nil
+	}
+	return fmt.Errorf("xcli TUI needs a terminal, but stdin/stdout is not one. Run xcli from a terminal window (PowerShell, Windows Terminal, or your shell), or use a non-interactive mode:\n  xcli -p \"explain this repo\"\n  xcli --headless")
+}
+
+// isTerminalFile reports whether f is a character device (a terminal),
+// which is false for pipes and redirected files.
+func isTerminalFile(f *os.File) bool {
+	if f == nil {
+		return false
+	}
+	info, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	return info.Mode()&os.ModeCharDevice != 0
 }
 
 func Execute() {

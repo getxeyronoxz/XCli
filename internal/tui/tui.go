@@ -257,6 +257,9 @@ func (a appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.WindowSizeMsg:
 		msg.Height -= 1 // Make space for the status bar
+		if noProviderBanner(currentConfiguredModel()) != "" {
+			msg.Height -= 1 // Make space for the no-provider banner
+		}
 		a.width, a.height = msg.Width, msg.Height
 
 		s, _ := a.status.Update(msg)
@@ -810,10 +813,37 @@ func (a *appModel) moveToPage(pageID page.PageID) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-func (a appModel) ViewString() string {
-	components := []string{
-		a.pages[a.currentPage].View().Content,
+// currentConfiguredModel returns the configured model ID, or "" when config
+// is not loaded or no provider/model is set up yet.
+func currentConfiguredModel() string {
+	cfg := config.Get()
+	if cfg == nil {
+		return ""
 	}
+	return cfg.Model
+}
+
+// noProviderBanner is the one-line first-screen hint shown when the TUI was
+// opened before any provider was configured: the app stays usable (sessions,
+// dialogs, quit) and sending a message reports the missing provider.
+func noProviderBanner(model string) string {
+	if model != "" {
+		return ""
+	}
+	t := theme.CurrentTheme()
+	return lipgloss.NewStyle().
+		Background(t.Warning()).
+		Foreground(t.Background()).
+		Padding(0, 1).
+		Render("No model configured — set ANTHROPIC_API_KEY in your env or ~/.xcli.json and restart xcli")
+}
+
+func (a appModel) ViewString() string {
+	components := []string{}
+	if banner := noProviderBanner(currentConfiguredModel()); banner != "" {
+		components = append(components, banner)
+	}
+	components = append(components, a.pages[a.currentPage].View().Content)
 
 	components = append(components, a.status.ViewString())
 

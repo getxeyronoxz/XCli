@@ -24,6 +24,10 @@ import (
 var (
 	ErrRequestCancelled = errors.New("request cancelled by user")
 	ErrSessionBusy      = errors.New("session is currently processing another request")
+	// ErrNoProviderConfigured is returned when a request is attempted before
+	// any model/provider is set up. The agent is deliberately built with nil
+	// providers in that state so the TUI can still open and guide setup.
+	ErrNoProviderConfigured = errors.New("no model configured: set a provider API key (e.g. ANTHROPIC_API_KEY) in your environment or ~/.xcli.json, then restart xcli")
 )
 
 // titleMaxTokens is the output budget used when generating a session title.
@@ -81,7 +85,19 @@ func NewAgent(
 ) (Service, error) {
 	agentProvider, err := createAgentProvider(prompt.GetCoderPrompt, 0)
 	if err != nil {
-		return nil, err
+		// No usable model yet (no provider key configured, or config not
+		// loaded). config.validateModel treats this as non-fatal, so build
+		// a nil-provider agent: the TUI opens, shows "Unknown", and any
+		// send fails with ErrNoProviderConfigured instead of the process
+		// exiting before first paint.
+		logging.Warn("agent provider unavailable, continuing without a model", "error", err)
+		return &agent{
+			Broker:         pubsub.NewBroker[AgentEvent](),
+			messages:       messages,
+			sessions:       sessions,
+			tools:          agentTools,
+			activeRequests: sync.Map{},
+		}, nil
 	}
 	// Titles and summaries use the same model with a dedicated system prompt.
 	// Titles only need a few tokens, so they get a small budget.
@@ -109,6 +125,9 @@ func NewAgent(
 }
 
 func (a *agent) Model() models.Model {
+	if a.provider == nil {
+		return models.Model{}
+	}
 	return a.provider.Model()
 }
 
@@ -194,6 +213,9 @@ func (a *agent) err(err error) AgentEvent {
 }
 
 func (a *agent) Run(ctx context.Context, sessionID string, content string, attachments ...message.Attachment) (<-chan AgentEvent, error) {
+	if a.provider == nil {
+		return nil, ErrNoProviderConfigured
+	}
 	if !a.provider.Model().SupportsAttachments && attachments != nil {
 		attachments = nil
 	}
@@ -548,6 +570,9 @@ func (a *agent) SetReasoningEffort(effort string) error {
 	if err := config.SetReasoningEffort(effort); err != nil {
 		return err
 	}
+	if a.provider == nil {
+		return ErrNoProviderConfigured
+	}
 	provider, err := createAgentProvider(prompt.GetCoderPrompt, 0)
 	if err != nil {
 		return fmt.Errorf("failed to create provider for thinking effort %q: %w", effort, err)
@@ -729,6 +754,9 @@ func (a *agent) Summarize(ctx context.Context, sessionID string) error {
 
 func createAgentProvider(systemPrompt func(models.ModelProvider) string, maxTokensOverride int64) (provider.Provider, error) {
 	cfg := config.Get()
+	if cfg == nil {
+		return nil, fmt.Errorf("config not loaded")
+	}
 	modelID := models.ModelID(cfg.Model)
 	model, ok := models.SupportedModels[modelID]
 	if !ok {

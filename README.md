@@ -37,7 +37,7 @@ go install github.com/getxeyronoxz/xcli@latest
 Check the installed version:
 
 ```bash
-xcli -v   # v0.0.3 XX1
+xcli -v   # v0.0.3 XX2
 ```
 
 ## Run
@@ -58,7 +58,7 @@ xcli -c /path/to/project          # run in another directory
 | `-c, --cwd` | Working directory |
 | `--headless` | JSONL mode: one JSON request per stdin line, one JSON event per stdout line |
 | `-d, --debug` | Debug logging |
-| `-v, --version` | Version (`v0.0.3 XX1`) |
+| `-v, --version` | Version (`v0.0.3 XX2`) |
 
 Headless mode reads JSONL from stdin and emits JSON objects (`type`, `session_id`, optional `role`/`content`/`error`), ending with `{"type":"result"}`.
 
@@ -241,8 +241,8 @@ Requires Go 1.27.4 or newer.
 
 Every change is listed in [CHANGELOG.md](CHANGELOG.md). Fixes are folded into
 the current version, the version number only changes when a release line
-brings new features. Each release line has a codename: `0.0.x` is `XX1`,
-`0.1.x` is `XX2`, and so on.
+brings new features. Each release line has a codename: `0.0.x` is `XX2`,
+`0.1.x` is `XX3`, and so on.
 
 ## License
 
