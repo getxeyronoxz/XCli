@@ -1,6 +1,6 @@
 # Fast Startup + `/connect` Onboarding Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** `xcli` opens in under a second even from a huge cwd (no filesystem walk on the startup path), and a user with no provider configured can type `/connect` in the TUI to pick a provider, paste an API key, and start chatting without restarting — the OpenCode/Claude Code first-run flow.
 
@@ -39,7 +39,7 @@
 
 Root cause (verified by probe): `NewCompletionDialogCmp` line 251 called `GetChildEntries("")` synchronously; with cwd = `$HOME` that is a full-tree `rg --files`/glob (~6.8s locally, ~20s user-perceived cold). The first-keypress branch in `Update` already re-fetches lazily, so the constructor fetch is pure startup waste.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```go
 // fakeProvider counts GetChildEntries calls.
@@ -57,10 +57,10 @@ func TestCompletionFetchIsAsyncAndQueryTagged(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run — expect FAIL** (`constructor fetched 1 times…`)
-- [ ] **Step 3: Implement** — constructor sets an empty list ("No file matches found"); unfocused keypress returns `tea.Batch(Focus(), fetchCmd(""))`; query-change branch appends `fetchCmd(query)` instead of fetching inline; `case completionItemsMsg:` applies items only if `msg.query == c.query`.
-- [ ] **Step 4: Run — expect PASS**; re-run the timing probe pattern (`tui.New` construction) to confirm ~0s.
-- [ ] **Step 5: Commit** `perf(tui): lazy async file completions, no cwd walk at startup`
+- [x] **Step 2: Run — expect FAIL** (`constructor fetched 1 times…`)
+- [x] **Step 3: Implement** — constructor sets an empty list ("No file matches found"); unfocused keypress returns `tea.Batch(Focus(), fetchCmd(""))`; query-change branch appends `fetchCmd(query)` instead of fetching inline; `case completionItemsMsg:` applies items only if `msg.query == c.query`.
+- [x] **Step 4: Run — expect PASS**; re-run the timing probe pattern (`tui.New` construction) to confirm ~0s.
+- [x] **Step 5: Commit** `perf(tui): lazy async file completions, no cwd walk at startup`
 
 ### Task 2: `config.SetProviderAPIKey` + default model per provider
 
@@ -72,11 +72,11 @@ func TestCompletionFetchIsAsyncAndQueryTagged(t *testing.T) {
 - Produces: `func SetProviderAPIKey(provider models.ModelProvider, apiKey string) error` — sets in-memory `cfg.Providers[provider]`, clears `Disabled`, persists via `updateCfgFile`; trims whitespace; rejects empty key.
 - Produces: `func DefaultModelIDForProvider(provider models.ModelProvider) (models.ModelID, bool)` — built-ins reuse the `setDefaultModel` choices table (anthropic→`models.Claude4Sonnet`, openai→`models.GPT41`, gemini→`models.Gemini25`, groq→`models.QWENQwq`, openrouter→`models.OpenRouterClaude37Sonnet`, nvidia→`models.NvidiaNemotronUltra`, kilo→`models.KiloClaudeSonnet45`, cline→`models.ClineClaudeSonnet46`); `custom.<name>`→first entry of `cfg.CustomProviders[name].Models` as `custom.<name>.<model>` if registered in `SupportedModels`, else false.
 
-- [ ] **Step 1: Write failing tests** — save+reload round-trip into temp-home `~/.xcli.json`; empty key rejected; default-model table for anthropic/openai/custom.
-- [ ] **Step 2: Run — expect FAIL** (undefined).
-- [ ] **Step 3: Implement** both functions.
-- [ ] **Step 4: Run — expect PASS.**
-- [ ] **Step 5: Commit** `feat(config): provider key save + default model lookup for /connect`
+- [x] **Step 1: Write failing tests** — save+reload round-trip into temp-home `~/.xcli.json`; empty key rejected; default-model table for anthropic/openai/custom.
+- [x] **Step 2: Run — expect FAIL** (undefined).
+- [x] **Step 3: Implement** both functions.
+- [x] **Step 4: Run — expect PASS.**
+- [x] **Step 5: Commit** `feat(config): provider key save + default model lookup for /connect`
 
 ### Task 3: Connect dialog component
 
@@ -91,11 +91,11 @@ func TestCompletionFetchIsAsyncAndQueryTagged(t *testing.T) {
 
 Provider rows come from `models.ProviderPopularity` order (8 built-ins) plus `custom.*` from `config.Get().CustomProviders`; row shows `name`, id, and `● configured` when `cfg.Providers[id].APIKey != ""`.
 
-- [ ] **Step 1: Write failing tests** — render with providers; j/k navigation bounds; enter in list → key mode; empty key enter emits nothing; key+enter emits `ConnectKeySubmittedMsg` with trimmed key; esc in key mode returns to list without emitting; esc in list emits `ConnectCloseMsg`.
-- [ ] **Step 2: Run — expect FAIL** (undefined types).
-- [ ] **Step 3: Implement** following `models.go` dialog patterns (`View() tea.View`, `BindingKeys()`).
-- [ ] **Step 4: Run — expect PASS.**
-- [ ] **Step 5: Commit** `feat(tui): /connect provider-setup dialog`
+- [x] **Step 1: Write failing tests** — render with providers; j/k navigation bounds; enter in list → key mode; empty key enter emits nothing; key+enter emits `ConnectKeySubmittedMsg` with trimmed key; esc in key mode returns to list without emitting; esc in list emits `ConnectCloseMsg`.
+- [x] **Step 2: Run — expect FAIL** (undefined types).
+- [x] **Step 3: Implement** following `models.go` dialog patterns (`View() tea.View`, `BindingKeys()`).
+- [x] **Step 4: Run — expect PASS.**
+- [x] **Step 5: Commit** `feat(tui): /connect provider-setup dialog`
 
 ### Task 4: Wire `/connect` into the TUI + first-run banner
 
@@ -105,11 +105,11 @@ Provider rows come from `models.ProviderPopularity` order (8 built-ins) plus `cu
 - Modify: `noProviderBanner` text → `No model configured — type /connect to add a provider API key`
 - Test: `internal/tui/noprovider_test.go` (banner asserts `/connect`), `internal/tui/connect_wiring_test.go` (`handleSlash` on minimal `appModel` opens dialog; saved-key application uses a fake agent? — agent is `agent.Service` interface; assert via `appModel` with dialog only for slash-open, and rely on Task 2/3 tests for save path)
 
-- [ ] **Step 1: Write failing tests** (banner text; `/connect` opens dialog; unknown slash still warns).
-- [ ] **Step 2: Run — expect FAIL.**
-- [ ] **Step 3: Implement wiring.**
-- [ ] **Step 4: Run — expect PASS** + `go test ./internal/tui/` smoke still green.
-- [ ] **Step 5: Commit** `feat(tui): /connect, /provider, /login open provider setup`
+- [x] **Step 1: Write failing tests** (banner text; `/connect` opens dialog; unknown slash still warns).
+- [x] **Step 2: Run — expect FAIL.**
+- [x] **Step 3: Implement wiring.**
+- [x] **Step 4: Run — expect PASS** + `go test ./internal/tui/` smoke still green.
+- [x] **Step 5: Commit** `feat(tui): /connect, /provider, /login open provider setup`
 
 ### Task 5: Docs, XX3 release
 
@@ -117,9 +117,9 @@ Provider rows come from `models.ProviderPopularity` order (8 built-ins) plus `cu
 - Modify: `README.md` (slash table: `/connect`; Providers section one-liner), `CHANGELOG.md` (Added/ Fixed under v0.0.3, heading `XX3`), `internal/version/version.go` (`Codename = "XX3"`), `.goreleaser.yml` (ldflag `XX3`)
 - Release: commit → push `main` → delete GitHub release `v0.0.3` → force-move tag `v0.0.3` to HEAD → push tag → watch `release.yml` → download windows zip, `xcli.exe -v` must print `v0.0.3 XX3`; also `go install .` locally so `go\bin` copy matches.
 
-- [ ] **Step 1: Docs + version edits.**
-- [ ] **Step 2: Full gate** — `gofmt -l`, `go vet ./...`, `go test ./...`, windows+linux builds.
-- [ ] **Step 3: Commit, push, tag, release, verify published binary prints XX3** (same flow as XX2 release, run `47535417290`).
+- [x] **Step 1: Docs + version edits.**
+- [x] **Step 2: Full gate** — `gofmt -l`, `go vet ./...`, `go test ./...`, windows+linux builds.
+- [x] **Step 3: Commit, push, tag, release, verify published binary prints XX3** (same flow as XX2 release, run `47535417290`).
 
 ## Self-Review
 
