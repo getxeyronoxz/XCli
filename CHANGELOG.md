@@ -2,8 +2,10 @@
 
 All notable changes to XCli are documented in this file.
 
-XCli uses semantic versions together with a **codename** for every release
-line. The codename is shown next to the version (`xcli -v` → `v0.0.2 XX1`):
+XCli uses semantic versions together with a **codename**. The codename is
+shown next to the version (`xcli -v` → `v0.0.3 XX1`).
+
+The codename rides the release line, so every `0.0.x` release carries `XX1`:
 
 | Line | Codename |
 | --- | --- |
@@ -13,8 +15,34 @@ line. The codename is shown next to the version (`xcli -v` → `v0.0.2 XX1`):
 | `1.0.x` | XX4 |
 
 Fixes are folded into the current version. The version number only changes
-when a release line brings new features or a new line is started, so the
-version you install always tells you which feature set you have.
+when a release line brings new features, so the version you install always
+tells you which feature set you have.
+
+## [v0.0.3] - XX1 - 2026-12-05
+
+### Added
+- The TUI now runs on the Charm v2 stack: bubbletea, lipgloss, bubbles and
+  glamour, with lipgloss colors resolved adaptively for light and dark
+  backgrounds at draw time instead of at package init.
+- `todo_write`, so the model can keep a checklist the chat pane renders.
+- Seven LSP code-intelligence tools: definition, references, hover, workspace
+  symbols, document symbols, completion and signature help.
+- Background bash jobs: `run_in_background` on the bash tool plus the
+  list/output/kill control tools.
+
+### Changed
+- Every component's `View()` returns a `tea.View`, so internal string
+  composition goes through `View().Content`; the alternate screen is a
+  property of the view rather than a program option.
+- `tea.KeyMsg` became an interface over both key press and key release, and
+  `KeyMsg.Runes` became `Text`.
+- bubbles field assignments became methods (`Width`, `Height`, `Styles`), and
+  `textinput.Cursor()` now returns nil unless the input is focused.
+
+### Fixed
+- The file picker no longer dereferences a nil cursor at construction.
+- `Ctrl+O` initialises the model dialog before its first render, which
+  previously sliced an empty provider name and panicked.
 
 ## [v0.0.2] - XX1 - 2026-12-04
 

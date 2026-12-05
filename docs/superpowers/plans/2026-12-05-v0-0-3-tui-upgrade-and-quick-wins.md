@@ -14,7 +14,7 @@
 
 - Go only. No cgo. No new non-Charm dependency without replacing code XCli currently maintains.
 - Target platform set stays Linux + Windows; `go build` for windows/amd64 must keep passing.
-- Version string stays `v0.0.3` with a rising codename counter; `internal/version.Codename` moves `XX1` → `XX2` for this release.
+- Version string is `v0.0.3` and `internal/version.Codename` stays `XX1` — the codename rides the release line, so every `0.0.x` release carries `XX1`.
 - Every new tool gets a `permission` default registered before it is reachable.
 - Tests live beside the code as `_test.go` in the same package, matching the existing convention. This plan's new test files are all `_test` (external) packages — `internal/llm/tools/{lsp,todo}_test.go` (`package tools_test`), `internal/todos/todos_test.go` and `internal/jobs/jobs_test.go` — because they only touch exported constructors and API. Use an internal `package tools` test only if a case genuinely needs an unexported symbol.
 - No tool may be advertised to the model when it cannot run: `github` (this line) requires no PATH dependency, but `generate_*` in later lines must follow the "omit and explain" rule from the spec.
@@ -340,7 +340,7 @@ git commit -m "feat(tui): migrate to Charm v2 stack (lipgloss, bubbletea, bubble
   - `tools.NewTodoTool(store *todos.Store) tools.BaseTool`
 - The store must be reachable from the TUI by the same pointer the agent uses; wire it in `internal/app/app.go` and pass it down, rather than making it package-global.
 
-- [ ] **Step 1: Write the failing store tests**
+- [x] **Step 1: Write the failing store tests**
 
 `internal/todos/todos_test.go` (`package todos_test` — external, because it only touches the exported store API the tool and the TUI both use):
 
@@ -387,7 +387,7 @@ func TestSubscribeReceivesEverySet(t *testing.T) {
 Run: `go test ./internal/todos/`
 Expected: FAIL — package does not exist.
 
-- [ ] **Step 2: Implement the store**
+- [x] **Step 2: Implement the store**
 
 Create `internal/todos/todos.go`:
 
@@ -860,11 +860,11 @@ git commit -m "feat(tools): background bash jobs with list/output/kill"
 
 - [ ] **Step 1: Bump the version**
 
-In `internal/version/version.go` set `Version = "v0.0.3"` and `Codename = "XX2"` (the counter moves once for this feature release, per the spec's release convention). Verify `go run . -v` prints `v0.0.3 XX2`.
+In `internal/version/version.go` set `Version = "v0.0.3"` and keep `Codename = "XX1"` (the codename rides the `0.0.x` release line, per the spec's release convention). Verify `go run . -v` prints `v0.0.3 XX1`.
 
 - [ ] **Step 2: Write the changelog**
 
-Add a `## [v0.0.3] - XX2 - <date>` section above v0.0.2, with `Added` (Charm v2 TUI stack, todo_write, the seven LSP tools, background jobs and their three control tools) and `Changed` (the dependency majors). Keep the existing voice: terse, capability-focused, no marketing.
+Add a `## [v0.0.3] - XX1 - <date>` section above v0.0.2, with `Added` (Charm v2 TUI stack, todo_write, the seven LSP tools, background jobs and their three control tools) and `Changed` (the dependency majors). Keep the existing voice: terse, capability-focused, no marketing.
 
 - [ ] **Step 3: Full-suite verification**
 
@@ -883,7 +883,7 @@ gofmt -l .             # must be empty
 
 ```bash
 git add -A
-git commit -m "release: v0.0.3 XX2 — Charm v2 TUI, todo_write, LSP tools, background jobs"
+git commit -m "release: v0.0.3 XX1 — Charm v2 TUI, todo_write, LSP tools, background jobs"
 git tag v0.0.3
 ```
 

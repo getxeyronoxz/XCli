@@ -6,9 +6,10 @@ import (
 )
 
 // Build-time parameters set via -ldflags
-var Version = "v0.0.0"
+var Version = "v0.0.3"
 
-// Codename for this release line.
+// Codename for this release line. The counter rises once per release, so it
+// is independent of the version's minor/patch numbers.
 const Codename = "XX1"
 
 // A user may install xcli using `go install github.com/getxeyronoxz/xcli@latest`.
